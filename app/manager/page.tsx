@@ -33,7 +33,7 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-900 to-celadon-900 p-4 relative">
+    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-[#0a1230] via-celadon-800 to-celadon-900 p-4 relative">
       <div className="absolute top-4 right-4">
         <LanguageSwitcher />
       </div>

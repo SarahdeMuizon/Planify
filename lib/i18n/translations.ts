@@ -288,6 +288,13 @@ export const translations: Record<Language, Dict> = {
     'ep.errorSubmitting': 'Erreur lors de la soumission.',
     'ep.fileTooLarge': 'Fichier trop grand (max 3 Mo). Compressez la photo ou réduisez la qualité.',
     'ep.certificate': 'Certificat',
+
+    // Print / PDF
+    'print.allowPopups': 'Veuillez autoriser les popups dans votre navigateur pour exporter en PDF.',
+    'print.printedOn': 'Imprimé le',
+    'wc.pdfTitle': 'Planning — Semaine du {week}',
+    'dt.pdfTitle': 'Timeline — {date}',
+    'rd.pdfTitle': 'Jours de repos — {month} {year}',
   },
 
   en: {
@@ -544,6 +551,13 @@ export const translations: Record<Language, Dict> = {
     'ep.errorSubmitting': 'Error while submitting.',
     'ep.fileTooLarge': 'File too large (max 3 MB). Compress the photo or reduce quality.',
     'ep.certificate': 'Certificate',
+
+    // Print / PDF
+    'print.allowPopups': 'Please allow pop-ups in your browser to export as PDF.',
+    'print.printedOn': 'Printed on',
+    'wc.pdfTitle': 'Schedule — Week of {week}',
+    'dt.pdfTitle': 'Timeline — {date}',
+    'rd.pdfTitle': 'Days off — {month} {year}',
   },
 
   es: {
@@ -800,5 +814,12 @@ export const translations: Record<Language, Dict> = {
     'ep.errorSubmitting': 'Error al enviar la solicitud.',
     'ep.fileTooLarge': 'Archivo demasiado grande (máx. 3 Mo). Comprime la foto o reduce la calidad.',
     'ep.certificate': 'Certificado',
+
+    // Print / PDF
+    'print.allowPopups': 'Por favor, permite las ventanas emergentes en tu navegador para exportar a PDF.',
+    'print.printedOn': 'Impreso el',
+    'wc.pdfTitle': 'Horario — Semana del {week}',
+    'dt.pdfTitle': 'Línea de tiempo — {date}',
+    'rd.pdfTitle': 'Días de descanso — {month} {year}',
   },
 };

@@ -19,7 +19,7 @@ export default function WeekCalendar({
   readOnly?: boolean;
   fetchToken?: string;
 }) {
-  const { t, dateLocale, daysShort } = useLanguage();
+  const { t, dateLocale, daysShort, language } = useLanguage();
   const [weekStart, setWeekStart] = useState<Date>(() =>
     startOfWeek(new Date(), { weekStartsOn: 1 })
   );
@@ -113,9 +113,12 @@ export default function WeekCalendar({
     </table>`;
 
     openPrintWindow(
-      `Planning — Semaine du ${weekLabel}`,
+      t('wc.pdfTitle', { week: weekLabel }),
       department || t('wc.allDepartments'),
-      html
+      html,
+      true,
+      false,
+      language,
     );
   }
 

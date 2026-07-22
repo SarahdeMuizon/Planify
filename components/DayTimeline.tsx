@@ -131,7 +131,7 @@ function getCurrentSlotIdx(): number | null {
 
 // ── Component ─────────────────────────────────────────────────────────────
 export default function DayTimeline({ department, fetchToken }: { department?: string; fetchToken?: string }) {
-  const { t, dateLocale } = useLanguage();
+  const { t, dateLocale, language } = useLanguage();
   const [selectedDate, setSelectedDate] = useState<Date>(() => new Date());
   const [showPicker, setShowPicker] = useState(false);
   const [pickerMonth, setPickerMonth] = useState<Date>(() => startOfMonth(new Date()));
@@ -270,11 +270,12 @@ export default function DayTimeline({ department, fetchToken }: { department?: s
 
     const dateLabel = format(selectedDate, 'EEEE d MMMM yyyy', { locale: dateLocale });
     openPrintWindow(
-      `Timeline — ${dateLabel.charAt(0).toUpperCase() + dateLabel.slice(1)}`,
+      t('dt.pdfTitle', { date: dateLabel.charAt(0).toUpperCase() + dateLabel.slice(1) }),
       department || t('wc.allDepartments'),
       html,
       false,  // portrait
       true,   // compact : tient sur une seule page A4 portrait / smartphone
+      language,
     );
   }
 

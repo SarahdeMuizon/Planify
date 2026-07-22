@@ -1,3 +1,8 @@
+import type { Language } from './i18n/translations';
+import { translations } from './i18n/translations';
+
+const LOCALE_TAG: Record<Language, string> = { fr: 'fr-FR', en: 'en-US', es: 'es-ES' };
+
 /**
  * Opens a new window with print-ready HTML and triggers window.print().
  * Colors are preserved via print-color-adjust: exact.
@@ -10,19 +15,22 @@ export function openPrintWindow(
   bodyHtml: string,
   landscape = true,
   compact = false,
+  lang: Language = 'fr',
 ) {
+  const t = (key: string) => translations[lang][key] ?? translations.fr[key] ?? key;
+
   const win = window.open('', '_blank');
   if (!win) {
-    alert('Veuillez autoriser les popups dans votre navigateur pour exporter en PDF.');
+    alert(t('print.allowPopups'));
     return;
   }
 
-  const today = new Date().toLocaleDateString('fr-FR', {
+  const today = new Date().toLocaleDateString(LOCALE_TAG[lang], {
     day: '2-digit', month: 'long', year: 'numeric',
   });
 
   win.document.write(`<!DOCTYPE html>
-<html lang="fr">
+<html lang="${lang}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -132,13 +140,13 @@ export function openPrintWindow(
       <h1>${title}</h1>
       <p class="sub">${subtitle}</p>
     </div>
-    <span class="stamp">Imprimé le ${today}</span>
+    <span class="stamp">${t('print.printedOn')} ${today}</span>
   </div>
 
   ${bodyHtml}
 
   <div class="ph-footer">
-    <span>Planning Hôtel</span>
+    <span>Planify</span>
     <span>${title} — ${subtitle}</span>
   </div>
 

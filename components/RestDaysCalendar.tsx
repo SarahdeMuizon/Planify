@@ -54,7 +54,7 @@ function saturate(hex: string, boost = 0.2): string {
 }
 
 export default function RestDaysCalendar({ department, fetchToken }: { department?: string; fetchToken?: string }) {
-  const { t, months, daysLetter: DAY_LETTERS } = useLanguage();
+  const { t, months, daysLetter: DAY_LETTERS, language } = useLanguage();
   const MONTHS_FR = months;
   const now = new Date();
   const [year, setYear] = useState(now.getFullYear());
@@ -122,7 +122,7 @@ export default function RestDaysCalendar({ department, fetchToken }: { departmen
         const day = row.days[dateStr];
         if (day?.is_leave) {
           const isCM = day.leave_type === 'cm';
-          return `<td style="background-color:${isCM ? '#ffedd5' : '#dcfce7'};color:${isCM ? '#c2410c' : '#15803d'};font-size:8px;font-weight:700;text-align:center">${isCM ? 'CM' : 'CP'}</td>`;
+          return `<td style="background-color:${isCM ? '#ffedd5' : '#dcfce7'};color:${isCM ? '#c2410c' : '#15803d'};font-size:8px;font-weight:700;text-align:center">${isCM ? t('common.cm') : t('common.cp')}</td>`;
         }
         const isRest = !day || day.is_off;
         if (isRest) {
@@ -150,18 +150,21 @@ export default function RestDaysCalendar({ department, fetchToken }: { departmen
 
     const html = `<table>
       <thead><tr>
-        <th class="th-name">Employé</th>${headerCells}<th style="color:#15803d">CP</th><th style="color:#c2410c">CM</th><th>Repos</th><th>Travail</th>
+        <th class="th-name">${t('common.employee')}</th>${headerCells}<th style="color:#15803d">${t('common.cp')}</th><th style="color:#c2410c">${t('common.cm')}</th><th>${t('rd.legendRest')}</th><th>${t('rd.workCol')}</th>
       </tr></thead>
       <tbody>${bodyRows}</tbody>
       ${visible.length > 1 ? `<tfoot><tr>
-        <td class="td-name">En repos</td>${footerCells}<td style="color:#15803d;font-weight:700">${totalLeaveSlots || ''}</td><td style="color:#c2410c;font-weight:700">${totalSickSlots || ''}</td><td>${totalRestSlots}</td><td></td>
+        <td class="td-name">${t('rd.onLeave')}</td>${footerCells}<td style="color:#15803d;font-weight:700">${totalLeaveSlots || ''}</td><td style="color:#c2410c;font-weight:700">${totalSickSlots || ''}</td><td>${totalRestSlots}</td><td></td>
       </tr></tfoot>` : ''}
     </table>`;
 
     openPrintWindow(
-      `Jours de repos — ${MONTHS_FR[month - 1]} ${year}`,
+      t('rd.pdfTitle', { month: MONTHS_FR[month - 1], year }),
       department || t('wc.allDepartments'),
-      html
+      html,
+      true,
+      false,
+      language
     );
   }
 
