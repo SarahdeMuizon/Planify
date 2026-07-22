@@ -3,9 +3,12 @@
 import { useState, FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
+import { useLanguage } from '@/lib/i18n/LanguageContext';
+import LanguageSwitcher from '@/components/LanguageSwitcher';
 
 export default function LoginPage() {
   const router = useRouter();
+  const { t } = useLanguage();
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -24,27 +27,30 @@ export default function LoginPage() {
     if (res.ok) {
       router.push('/manager/dashboard');
     } else {
-      setError('Mot de passe incorrect');
+      setError(t('login.wrongPassword'));
       setLoading(false);
     }
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-900 to-celadon-900 p-4">
+    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-900 to-celadon-900 p-4 relative">
+      <div className="absolute top-4 right-4">
+        <LanguageSwitcher />
+      </div>
       <div className="w-full max-w-sm">
         <div className="text-center mb-8">
           <div className="inline-flex items-center justify-center w-24 h-24 mb-4">
             <Image src="/logo-planify.svg" alt="Planify" width={96} height={96} className="object-contain drop-shadow-lg" />
           </div>
-          <h1 className="text-2xl font-bold text-white">Planify</h1>
-          <p className="text-celadon-200 text-sm mt-1">Accès administration</p>
+          <h1 className="text-2xl font-bold text-white">{t('login.title')}</h1>
+          <p className="text-celadon-200 text-sm mt-1">{t('login.subtitle')}</p>
         </div>
 
         <div className="card p-6 shadow-xl">
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
               <label className="block text-sm font-medium text-slate-700 mb-1">
-                Mot de passe
+                {t('login.password')}
               </label>
               <input
                 type="password"
@@ -66,7 +72,7 @@ export default function LoginPage() {
               disabled={loading}
               className="btn-primary w-full"
             >
-              {loading ? 'Connexion...' : 'Se connecter'}
+              {loading ? t('login.connecting') : t('login.connect')}
             </button>
           </form>
         </div>

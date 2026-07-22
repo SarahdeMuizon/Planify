@@ -2,8 +2,9 @@
 
 import { useState, useEffect } from 'react';
 import { format, differenceInCalendarDays } from 'date-fns';
-import { fr } from 'date-fns/locale';
+import type { Locale } from 'date-fns';
 import type { Employee, LeaveType } from '@/types';
+import { useLanguage } from '@/lib/i18n/LanguageContext';
 
 interface LeaveRow {
   id: number;
@@ -16,23 +17,24 @@ interface LeaveRow {
   note: string | null;
 }
 
-const LEAVE_LABELS: Record<LeaveType, string> = {
-  cp: 'Congés payés',
-  cm: 'Congé maladie',
-};
+function leaveLabels(t: (k: string) => string): Record<LeaveType, string> {
+  return { cp: t('common.paidLeave'), cm: t('common.sickLeave') };
+}
 const LEAVE_COLORS: Record<LeaveType, { bg: string; text: string; badge: string }> = {
   cp: { bg: 'bg-green-50',  text: 'text-green-700',  badge: 'bg-green-100 text-green-700' },
   cm: { bg: 'bg-orange-50', text: 'text-orange-700', badge: 'bg-orange-100 text-orange-700' },
 };
 
-function fmtDate(d: string) {
-  return format(new Date(d + 'T00:00:00'), 'd MMM yyyy', { locale: fr });
+function fmtDate(d: string, locale: Locale) {
+  return format(new Date(d + 'T00:00:00'), 'd MMM yyyy', { locale });
 }
 function nbDays(start: string, end: string) {
   return differenceInCalendarDays(new Date(end + 'T00:00:00'), new Date(start + 'T00:00:00')) + 1;
 }
 
 export default function PaidLeaveManager() {
+  const { t, dateLocale } = useLanguage();
+  const LEAVE_LABELS = leaveLabels(t);
   const [employees, setEmployees] = useState<Employee[]>([]);
   const [leaves, setLeaves] = useState<LeaveRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -70,11 +72,11 @@ export default function PaidLeaveManager() {
   async function handleAdd() {
     setFormError('');
     if (!employeeId || !startDate || !endDate) {
-      setFormError('Veuillez remplir tous les champs obligatoires.');
+      setFormError(t('pl.fillRequired'));
       return;
     }
     if (startDate > endDate) {
-      setFormError('La date de début doit être avant ou égale à la date de fin.');
+      setFormError(t('pl.startBeforeEnd'));
       return;
     }
     setSaving(true);
@@ -89,7 +91,7 @@ export default function PaidLeaveManager() {
       await load();
     } else {
       const data = await res.json();
-      setFormError(data.error || "Erreur lors de l'ajout.");
+      setFormError(data.error || t('pl.errorAdding'));
     }
   }
 
@@ -104,8 +106,8 @@ export default function PaidLeaveManager() {
 
   async function handleEdit() {
     setEditError('');
-    if (!editStart || !editEnd) { setEditError('Dates manquantes.'); return; }
-    if (editStart > editEnd) { setEditError('La date de début doit être avant la date de fin.'); return; }
+    if (!editStart || !editEnd) { setEditError(t('pl.missingDates')); return; }
+    if (editStart > editEnd) { setEditError(t('pl.startBeforeEndShort')); return; }
     setSaving(true);
     const res = await fetch('/api/planning/leaves', {
       method: 'PATCH',
@@ -114,7 +116,7 @@ export default function PaidLeaveManager() {
     });
     setSaving(false);
     if (res.ok) { setEditingLeave(null); await load(); }
-    else { const d = await res.json(); setEditError(d.error || 'Erreur.'); }
+    else { const d = await res.json(); setEditError(d.error || t('common.error')); }
   }
 
   async function handleDelete(id: number) {
@@ -134,26 +136,26 @@ export default function PaidLeaveManager() {
 
       {/* Add form */}
       <div className="card p-5">
-        <h2 className="text-sm font-semibold text-slate-800 mb-4">Ajouter une période de congé</h2>
+        <h2 className="text-sm font-semibold text-slate-800 mb-4">{t('pl.addPeriod')}</h2>
 
         <div className="space-y-3">
           {/* Type de congé */}
           <div>
-            <label className="block text-xs font-medium text-slate-600 mb-1">Type de congé *</label>
+            <label className="block text-xs font-medium text-slate-600 mb-1">{t('pl.leaveType')}</label>
             <div className="flex gap-2">
-              {(['cp', 'cm'] as LeaveType[]).map(t => (
+              {(['cp', 'cm'] as LeaveType[]).map(lt => (
                 <button
-                  key={t}
-                  onClick={() => setLeaveType(t)}
+                  key={lt}
+                  onClick={() => setLeaveType(lt)}
                   className={`flex-1 py-2 px-3 rounded-lg text-sm font-medium border transition-colors ${
-                    leaveType === t
-                      ? t === 'cp'
+                    leaveType === lt
+                      ? lt === 'cp'
                         ? 'bg-green-600 text-white border-green-600'
                         : 'bg-orange-500 text-white border-orange-500'
                       : 'bg-white text-slate-600 border-slate-200 hover:border-slate-300'
                   }`}
                 >
-                  {LEAVE_LABELS[t]}
+                  {LEAVE_LABELS[lt]}
                 </button>
               ))}
             </div>
@@ -161,13 +163,13 @@ export default function PaidLeaveManager() {
 
           {/* Employee */}
           <div>
-            <label className="block text-xs font-medium text-slate-600 mb-1">Employé *</label>
+            <label className="block text-xs font-medium text-slate-600 mb-1">{t('pl.employeeRequired')}</label>
             <select
               value={employeeId}
               onChange={e => setEmployeeId(e.target.value)}
               className="input-field"
             >
-              <option value="">— Sélectionner un employé</option>
+              <option value="">{t('pl.selectEmployee')}</option>
               {employees.map(e => (
                 <option key={e.id} value={e.id}>{e.name}</option>
               ))}
@@ -177,7 +179,7 @@ export default function PaidLeaveManager() {
           {/* Dates */}
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-medium text-slate-600 mb-1">Date de début *</label>
+              <label className="block text-xs font-medium text-slate-600 mb-1">{t('pl.startDate')}</label>
               <input
                 type="date"
                 value={startDate}
@@ -186,7 +188,7 @@ export default function PaidLeaveManager() {
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-600 mb-1">Date de fin *</label>
+              <label className="block text-xs font-medium text-slate-600 mb-1">{t('pl.endDate')}</label>
               <input
                 type="date"
                 value={endDate}
@@ -199,26 +201,26 @@ export default function PaidLeaveManager() {
 
           {startDate && endDate && startDate <= endDate && (
             <p className="text-xs text-slate-500">
-              Durée : <span className="font-medium">{nbDays(startDate, endDate)} jour{nbDays(startDate, endDate) > 1 ? 's' : ''}</span>
+              {t('pl.duration')} <span className="font-medium">{nbDays(startDate, endDate)} {nbDays(startDate, endDate) > 1 ? t('pl.days') : t('pl.day')}</span>
             </p>
           )}
 
           {/* Note */}
           <div>
-            <label className="block text-xs font-medium text-slate-600 mb-1">Note (optionnel)</label>
+            <label className="block text-xs font-medium text-slate-600 mb-1">{t('pl.note')}</label>
             <input
               type="text"
               value={note}
               onChange={e => setNote(e.target.value)}
               className="input-field"
-              placeholder={leaveType === 'cp' ? "Ex: congés d'été, RTT..." : "Ex: arrêt maladie, hospitalisation..."}
+              placeholder={leaveType === 'cp' ? t('pl.notePlaceholderCP') : t('pl.notePlaceholderCM')}
             />
           </div>
 
           {formError && <p className="text-xs text-red-500">{formError}</p>}
 
           <button onClick={handleAdd} disabled={saving} className="btn-primary w-full">
-            {saving ? 'Enregistrement...' : 'Ajouter'}
+            {saving ? t('common.saving') : t('common.add')}
           </button>
         </div>
       </div>
@@ -226,13 +228,13 @@ export default function PaidLeaveManager() {
       {/* Existing leaves */}
       <div className="card overflow-hidden">
         <div className="px-4 py-3 bg-slate-50 border-b border-slate-100">
-          <h2 className="text-sm font-semibold text-slate-800">Congés enregistrés</h2>
+          <h2 className="text-sm font-semibold text-slate-800">{t('pl.registeredLeaves')}</h2>
         </div>
 
         {loading ? (
-          <div className="py-10 text-center text-slate-400 text-sm">Chargement...</div>
+          <div className="py-10 text-center text-slate-400 text-sm">{t('common.loading')}</div>
         ) : leaves.length === 0 ? (
-          <div className="py-10 text-center text-slate-400 text-sm">Aucun congé enregistré.</div>
+          <div className="py-10 text-center text-slate-400 text-sm">{t('pl.noLeaves')}</div>
         ) : (
           <div className="divide-y divide-slate-100">
             {years.map(year => {
@@ -264,7 +266,7 @@ export default function PaidLeaveManager() {
                               </span>
                             </div>
                             <div className={`text-xs font-medium ${colors.text}`}>
-                              {fmtDate(leave.start_date)} → {fmtDate(leave.end_date)}
+                              {fmtDate(leave.start_date, dateLocale)} → {fmtDate(leave.end_date, dateLocale)}
                               <span className="ml-2 text-slate-400">({nbDays(leave.start_date, leave.end_date)} j.)</span>
                             </div>
                             {leave.note && (
@@ -276,7 +278,7 @@ export default function PaidLeaveManager() {
                             <button
                               onClick={() => editingLeave?.id === leave.id ? setEditingLeave(null) : openEdit(leave)}
                               className="text-slate-400 hover:text-celadon-600 transition-colors p-1"
-                              title="Modifier"
+                              title={t('common.edit')}
                             >
                               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
@@ -287,7 +289,7 @@ export default function PaidLeaveManager() {
                               onClick={() => handleDelete(leave.id)}
                               disabled={deletingId === leave.id}
                               className="text-slate-300 hover:text-red-500 transition-colors p-1"
-                              title="Supprimer"
+                              title={t('common.delete')}
                             >
                               {deletingId === leave.id ? (
                                 <span className="text-xs text-slate-300">...</span>
@@ -305,28 +307,28 @@ export default function PaidLeaveManager() {
                         {editingLeave?.id === leave.id && (
                           <div className="mx-4 mb-3 p-3 bg-slate-50 rounded-lg border border-slate-200 space-y-2">
                             <div className="flex gap-2">
-                              {(['cp', 'cm'] as LeaveType[]).map(t => (
-                                <button key={t} onClick={() => setEditType(t)}
+                              {(['cp', 'cm'] as LeaveType[]).map(lt => (
+                                <button key={lt} onClick={() => setEditType(lt)}
                                   className={`flex-1 py-1.5 px-2 rounded text-xs font-medium border transition-colors ${
-                                    editType === t
-                                      ? t === 'cp' ? 'bg-green-600 text-white border-green-600' : 'bg-orange-500 text-white border-orange-500'
+                                    editType === lt
+                                      ? lt === 'cp' ? 'bg-green-600 text-white border-green-600' : 'bg-orange-500 text-white border-orange-500'
                                       : 'bg-white text-slate-600 border-slate-200 hover:border-slate-300'
                                   }`}
-                                >{LEAVE_LABELS[t]}</button>
+                                >{LEAVE_LABELS[lt]}</button>
                               ))}
                             </div>
                             <div className="grid grid-cols-2 gap-2">
                               <input type="date" value={editStart} onChange={e => setEditStart(e.target.value)} className="input-field text-xs" />
                               <input type="date" value={editEnd} min={editStart} onChange={e => setEditEnd(e.target.value)} className="input-field text-xs" />
                             </div>
-                            <input type="text" value={editNote} onChange={e => setEditNote(e.target.value)} className="input-field text-xs" placeholder="Note (optionnel)" />
+                            <input type="text" value={editNote} onChange={e => setEditNote(e.target.value)} className="input-field text-xs" placeholder={t('pl.note')} />
                             {editError && <p className="text-xs text-red-500">{editError}</p>}
                             <div className="flex gap-2">
                               <button onClick={handleEdit} disabled={saving} className="btn-primary text-xs py-1.5 flex-1">
-                                {saving ? '...' : 'Enregistrer'}
+                                {saving ? '...' : t('common.save')}
                               </button>
                               <button onClick={() => setEditingLeave(null)} className="btn-secondary text-xs py-1.5 flex-1">
-                                Annuler
+                                {t('common.cancel')}
                               </button>
                             </div>
                           </div>

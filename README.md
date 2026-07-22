@@ -11,6 +11,7 @@ Clonée à partir du projet `planning-hotel` (Riad Anyssates) et rebrandée en a
 - `package.json` renommé `planify`
 - `.env.local` régénéré avec un nouveau `JWT_SECRET` et une base SQLite locale indépendante (`local.db`, pas partagée avec l'app d'origine)
 - Aucune fonctionnalité modifiée : plannings, pointeuse, demandes de congés, dashboard manager fonctionnent à l'identique
+- **Multilingue (FR / EN / ES)** : sélecteur de langue dans les headers (login, dashboard manager, dashboard employé). Préférence sauvegardée dans le navigateur (localStorage). Traduction de toute l'interface (menus, boutons, formulaires, messages, noms de jours/mois, dates via date-fns). Les exports PDF restent en français pour l'instant.
 
 ## Démarrage
 

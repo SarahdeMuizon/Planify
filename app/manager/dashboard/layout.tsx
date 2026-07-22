@@ -1,9 +1,10 @@
-import Link from 'next/link';
 import Image from 'next/image';
 import { getManagerSession } from '@/lib/auth';
 import { redirect } from 'next/navigation';
 import LogoutButton from '@/components/LogoutButton';
 import NotificationBell from '@/components/NotificationBell';
+import LanguageSwitcher from '@/components/LanguageSwitcher';
+import DashboardNav from '@/components/DashboardNav';
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   const session = await getManagerSession();
@@ -20,29 +21,16 @@ export default async function DashboardLayout({ children }: { children: React.Re
                 <Image src="/logo-planify.svg" alt="Planify" width={28} height={28} className="object-contain" />
                 Planify
               </div>
-              <nav className="hidden sm:flex items-center gap-1">
-                <Link href="/manager/dashboard" className="px-3 py-1.5 rounded-lg text-sm text-white/80 hover:text-white hover:bg-celadon-600 transition-colors">
-                  Calendrier
-                </Link>
-                <Link href="/manager/dashboard/employes" className="px-3 py-1.5 rounded-lg text-sm text-white/80 hover:text-white hover:bg-celadon-600 transition-colors">
-                  Employés
-                </Link>
-              </nav>
+              <DashboardNav />
             </div>
             <div className="flex items-center gap-1 shrink-0">
+              <LanguageSwitcher />
               <NotificationBell />
               <LogoutButton />
             </div>
           </div>
           {/* Ligne 2 : nav mobile uniquement */}
-          <nav className="flex sm:hidden items-center gap-1 pb-1.5">
-            <Link href="/manager/dashboard" className="px-3 py-1.5 rounded-lg text-sm text-white/80 hover:text-white hover:bg-celadon-600 transition-colors">
-              Calendrier
-            </Link>
-            <Link href="/manager/dashboard/employes" className="px-3 py-1.5 rounded-lg text-sm text-white/80 hover:text-white hover:bg-celadon-600 transition-colors">
-              Employés
-            </Link>
-          </nav>
+          <DashboardNav mobile />
         </div>
       </header>
       <main className="flex-1">{children}</main>

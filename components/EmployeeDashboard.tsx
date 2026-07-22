@@ -7,17 +7,19 @@ import RestDaysCalendar from './RestDaysCalendar';
 import EmployeePlanning from './EmployeePlanning';
 import ReceptionPlanning from './ReceptionPlanning';
 import type { Employee } from '@/types';
+import { useLanguage } from '@/lib/i18n/LanguageContext';
+import LanguageSwitcher from './LanguageSwitcher';
 import clsx from 'clsx';
 
 type EmpView = 'week' | 'day' | 'rest' | 'myplan' | 'planning';
 
-const DEPT_TABS = [
-  { value: '', label: 'Tous' },
-  { value: 'Gestion Clientèle', label: 'Clientèle' },
-  { value: 'Gestion Hôtel', label: 'Hôtel' },
-] as const;
-
 export default function EmployeeDashboard({ token }: { token: string }) {
+  const { t } = useLanguage();
+  const DEPT_TABS = [
+    { value: '', label: t('common.all') },
+    { value: 'Gestion Clientèle', label: t('common.clientele') },
+    { value: 'Gestion Hôtel', label: t('common.hotel') },
+  ] as const;
   const [view, setView] = useState<EmpView>('week');
   const [employee, setEmployee] = useState<Employee | null>(null);
   const [department, setDepartment] = useState('');
@@ -38,8 +40,8 @@ export default function EmployeeDashboard({ token }: { token: string }) {
     return (
       <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
         <div className="card p-6 text-center max-w-sm">
-          <div className="text-red-500 text-lg mb-2">Lien invalide</div>
-          <p className="text-slate-500 text-sm">Ce lien de planning n'existe pas ou a expiré.</p>
+          <div className="text-red-500 text-lg mb-2">{t('ed.invalidLink')}</div>
+          <p className="text-slate-500 text-sm">{t('ed.invalidLinkDesc')}</p>
         </div>
       </div>
     );
@@ -56,6 +58,7 @@ export default function EmployeeDashboard({ token }: { token: string }) {
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/logo-planify.svg" alt="Planify" className="w-7 h-7 object-contain flex-shrink-0" />
           <span className="font-semibold text-white">Planify</span>
+          <div className="ml-auto"><LanguageSwitcher /></div>
           {employee && (
             <>
               <span className="text-slate-600 mx-1">·</span>
@@ -74,11 +77,11 @@ export default function EmployeeDashboard({ token }: { token: string }) {
       {/* Tab bar */}
       <div className="border-b border-slate-200 bg-white px-4 flex-shrink-0">
         <div className="flex gap-1 max-w-screen-xl mx-auto overflow-x-auto">
-          <Tab label="Semaine"      icon={<WeekIcon />}       active={view === 'week'}      onClick={() => setView('week')} />
-          <Tab label="Timeline"     icon={<DayIcon />}        active={view === 'day'}       onClick={() => setView('day')} />
-          <Tab label="Repos"        icon={<RestIcon />}       active={view === 'rest'}      onClick={() => setView('rest')} />
-          <Tab label="Planning"     icon={<ReceptionIcon />}  active={view === 'planning'} onClick={() => setView('planning')} />
-          <Tab label="Mon planning" icon={<UserIcon />}       active={view === 'myplan'}    onClick={() => setView('myplan')} />
+          <Tab label={t('tabs.week')}      icon={<WeekIcon />}       active={view === 'week'}      onClick={() => setView('week')} />
+          <Tab label={t('tabs.timeline')}     icon={<DayIcon />}        active={view === 'day'}       onClick={() => setView('day')} />
+          <Tab label={t('tabs.rest')}        icon={<RestIcon />}       active={view === 'rest'}      onClick={() => setView('rest')} />
+          <Tab label={t('tabs.planning')}     icon={<ReceptionIcon />}  active={view === 'planning'} onClick={() => setView('planning')} />
+          <Tab label={t('tabs.myPlanning')} icon={<UserIcon />}       active={view === 'myplan'}    onClick={() => setView('myplan')} />
         </div>
       </div>
 
@@ -86,7 +89,7 @@ export default function EmployeeDashboard({ token }: { token: string }) {
       {showDeptBar && (
         <div className="bg-slate-50 border-b border-slate-200 px-4 flex-shrink-0">
           <div className="flex items-center gap-2 max-w-screen-xl mx-auto py-2">
-            <span className="text-xs text-slate-400 font-medium mr-1 hidden sm:block">Département :</span>
+            <span className="text-xs text-slate-400 font-medium mr-1 hidden sm:block">{t('common.department')} :</span>
             {DEPT_TABS.map(tab => (
               <button
                 key={tab.value}

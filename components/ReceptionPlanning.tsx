@@ -2,11 +2,8 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { format, startOfWeek, addDays, addWeeks, subWeeks, startOfMonth, getDaysInMonth, getDay, addMonths, subMonths } from 'date-fns';
-import { fr } from 'date-fns/locale';
+import { useLanguage } from '@/lib/i18n/LanguageContext';
 import clsx from 'clsx';
-
-// zones avec horaires dynamiques
-const DAYS = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
 
 interface Assignment {
   id: number;
@@ -35,11 +32,6 @@ interface OffDay {
 }
 
 type Zone = 'reception' | 'bar-terrasse' | 'bar-piscine';
-const ZONES: { value: Zone; label: string; activeClass: string }[] = [
-  { value: 'reception',    label: 'Réception',    activeClass: 'bg-celadon-500 border-celadon-500 text-white' },
-  { value: 'bar-terrasse', label: 'Bar Terrasse', activeClass: 'bg-amber-500 border-amber-500 text-white' },
-  { value: 'bar-piscine',  label: 'Bar Piscine',  activeClass: 'bg-amber-600 border-amber-600 text-white' },
-];
 
 function getSlotsForZone(zone: Zone): string[] {
   if (zone === 'bar-terrasse' || zone === 'bar-piscine') {
@@ -76,6 +68,12 @@ const HATCH_STYLE: React.CSSProperties = {
 };
 
 export default function ReceptionPlanning({ readOnly = false }: { readOnly?: boolean }) {
+  const { t, dateLocale, daysShort: DAYS } = useLanguage();
+  const ZONES: { value: Zone; label: string; activeClass: string }[] = [
+    { value: 'reception',    label: t('rp.reception'),    activeClass: 'bg-celadon-500 border-celadon-500 text-white' },
+    { value: 'bar-terrasse', label: t('rp.barTerrace'), activeClass: 'bg-amber-500 border-amber-500 text-white' },
+    { value: 'bar-piscine',  label: t('rp.barPool'),  activeClass: 'bg-amber-600 border-amber-600 text-white' },
+  ];
   const [weekDate, setWeekDate] = useState<Date>(() => startOfWeek(new Date(), { weekStartsOn: 1 }));
   const weekStart = getWeekStart(weekDate);
   const [zone, setZone] = useState<Zone>('reception');
@@ -160,18 +158,18 @@ export default function ReceptionPlanning({ readOnly = false }: { readOnly?: boo
     });
     if (res.ok) {
       const data = await res.json();
-      setCopyMsg(`${data.copied} créneaux copiés depuis la semaine précédente.`);
+      setCopyMsg(t('rp.copied', { count: data.copied }));
       await load(weekStart, zone);
     } else {
       const data = await res.json();
-      setCopyMsg(data.error || 'Erreur lors de la copie.');
+      setCopyMsg(data.error || t('rp.errorCopying'));
     }
     setCopying(false);
     setTimeout(() => setCopyMsg(''), 4000);
   }
 
   const weekEnd = addDays(weekDate, 6);
-  const weekLabel = `${format(weekDate, 'd MMM', { locale: fr })} – ${format(weekEnd, 'd MMM yyyy', { locale: fr })}`;
+  const weekLabel = `${format(weekDate, 'd MMM', { locale: dateLocale })} – ${format(weekEnd, 'd MMM yyyy', { locale: dateLocale })}`;
   const weekDates = DAYS.map((_, i) => addDays(weekDate, i));
 
   // Pré-calcul rowSpans par colonne
@@ -209,7 +207,7 @@ export default function ReceptionPlanning({ readOnly = false }: { readOnly?: boo
             onClick={() => setWeekDate(startOfWeek(new Date(), { weekStartsOn: 1 }))}
             className="btn-secondary px-3 py-2 text-sm"
           >
-            Cette semaine
+            {t('rp.thisWeek')}
           </button>
           <button onClick={() => setWeekDate(d => addWeeks(d, 1))} className="btn-secondary p-2">
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -238,7 +236,7 @@ export default function ReceptionPlanning({ readOnly = false }: { readOnly?: boo
                     </svg>
                   </button>
                   <span className="text-sm font-semibold text-slate-700 capitalize">
-                    {format(pickerMonth, 'MMMM yyyy', { locale: fr })}
+                    {format(pickerMonth, 'MMMM yyyy', { locale: dateLocale })}
                   </span>
                   <button onClick={() => setPickerMonth(m => addMonths(m, 1))} className="p-1 hover:bg-slate-100 rounded transition-colors">
                     <svg className="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -294,13 +292,13 @@ export default function ReceptionPlanning({ readOnly = false }: { readOnly?: boo
             onClick={copyFromPrevWeek}
             disabled={copying}
             className="btn-secondary flex items-center gap-1.5 text-sm"
-            title="Copier le planning de la semaine précédente"
+            title={t('rp.copyPrevWeekTitle')}
           >
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
                 d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
             </svg>
-            {copying ? 'Copie…' : 'Copier sem. préc.'}
+            {copying ? t('rp.copying') : t('rp.copyPrevWeek')}
           </button>
         )}
       </div>
@@ -315,24 +313,24 @@ export default function ReceptionPlanning({ readOnly = false }: { readOnly?: boo
       <div className="flex items-center gap-4 mb-3 text-[11px] text-slate-500">
         <span className="flex items-center gap-1.5">
           <span className="inline-block w-4 h-4 rounded" style={HATCH_STYLE} />
-          Fermé
+          {t('rp.closed')}
         </span>
         <span className="flex items-center gap-1.5">
           <span className="inline-block w-4 h-4 rounded bg-red-100" />
-          Créneau non couvert
+          {t('rp.uncoveredSlot')}
         </span>
       </div>
 
       {/* Grille 7 jours × créneaux horaires */}
       {loading ? (
-        <div className="py-16 text-center text-slate-400 text-sm">Chargement…</div>
+        <div className="py-16 text-center text-slate-400 text-sm">{t('common.loading')}</div>
       ) : (
         <div className="card overflow-x-auto">
           <table className="min-w-full border-collapse text-xs">
             <thead>
               <tr className="border-b border-slate-200 bg-slate-50">
                 <th className="sticky left-0 z-10 bg-slate-50 w-14 px-2 py-2 text-left text-slate-500 font-medium border-r border-slate-200 text-[11px]">
-                  Heure
+                  {t('rp.hour')}
                 </th>
                 {DAYS.map((day, i) => (
                   <th
@@ -345,7 +343,7 @@ export default function ReceptionPlanning({ readOnly = false }: { readOnly?: boo
                   >
                     <div>{day}</div>
                     <div className="text-[10px] font-normal text-slate-400">
-                      {format(weekDates[i], 'd MMM', { locale: fr })}
+                      {format(weekDates[i], 'd MMM', { locale: dateLocale })}
                     </div>
                   </th>
                 ))}
@@ -394,7 +392,7 @@ export default function ReceptionPlanning({ readOnly = false }: { readOnly?: boo
                             <button
                               onClick={() => toggleClosed(dayIdx, slot)}
                               className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-white/70 text-slate-500 hover:bg-white hover:text-slate-700 transition-colors"
-                              title="Cliquer pour rouvrir"
+                              title={t('rp.reopen')}
                             >
                               ×
                             </button>
@@ -425,7 +423,7 @@ export default function ReceptionPlanning({ readOnly = false }: { readOnly?: boo
                                 <button
                                   onClick={() => removeAssignment(a.id)}
                                   className="opacity-40 hover:opacity-100 leading-none text-slate-700 ml-0.5"
-                                  title="Retirer"
+                                  title={t('rp.remove')}
                                 >
                                   ×
                                 </button>
@@ -452,14 +450,14 @@ export default function ReceptionPlanning({ readOnly = false }: { readOnly?: boo
                             <button
                               onClick={() => toggleClosed(dayIdx, slot)}
                               className="text-[10px] text-slate-300 hover:text-slate-600 border border-dashed border-slate-200 hover:border-slate-400 rounded-full px-1.5 py-0.5 transition-colors"
-                              title="Fermer ce créneau"
+                              title={t('rp.closeSlot')}
                             >
-                              Fermé
+                              {t('rp.closed')}
                             </button>
                           )}
                           {isEmpty && (
                             <span className="text-[10px] text-red-400 font-medium">
-                              {readOnly ? '⚠ Non couvert' : ''}
+                              {readOnly ? t('rp.notCovered') : ''}
                             </span>
                           )}
                         </div>

@@ -2,9 +2,8 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { format, addWeeks, subWeeks, startOfWeek, addDays, getMonth, getYear, startOfMonth, getDaysInMonth, getDay, addMonths, subMonths } from 'date-fns';
-import { fr } from 'date-fns/locale';
 import type { EmployeeWeek, Employee } from '@/types';
-import { DAYS_FR } from '@/types';
+import { useLanguage } from '@/lib/i18n/LanguageContext';
 import ScheduleModal from './ScheduleModal';
 import MonthStatsPanel from './MonthStatsPanel';
 import clsx from 'clsx';
@@ -20,6 +19,7 @@ export default function WeekCalendar({
   readOnly?: boolean;
   fetchToken?: string;
 }) {
+  const { t, dateLocale, daysShort } = useLanguage();
   const [weekStart, setWeekStart] = useState<Date>(() =>
     startOfWeek(new Date(), { weekStartsOn: 1 })
   );
@@ -61,7 +61,7 @@ export default function WeekCalendar({
     if (refreshed) fetchSchedules(weekStart);
   }
 
-  const weekLabel = `${format(weekStart, 'd MMM', { locale: fr })} – ${format(addDays(weekStart, 6), 'd MMM yyyy', { locale: fr })}`;
+  const weekLabel = `${format(weekStart, 'd MMM', { locale: dateLocale })} – ${format(addDays(weekStart, 6), 'd MMM yyyy', { locale: dateLocale })}`;
 
   const visible = department
     ? schedules.filter((s) => s.employee.department === department)
@@ -73,7 +73,7 @@ export default function WeekCalendar({
     const headerCells = weekDates.map((date, i) => {
       const ds = format(date, 'yyyy-MM-dd');
       const cls = ds === todayStr ? 'th-today' : '';
-      return `<th class="${cls}">${DAYS_FR[i]}<br/>${format(date, 'd/MM')}</th>`;
+      return `<th class="${cls}">${daysShort[i]}<br/>${format(date, 'd/MM')}</th>`;
     }).join('');
 
     const bodyRows = visible.map((row) => {
@@ -82,7 +82,7 @@ export default function WeekCalendar({
         const day = row.days[ds];
         if (day?.is_leave) {
           const isCM = day.leave_type === 'cm';
-          return `<td style="background-color:${isCM ? '#ffedd5' : '#dcfce7'};color:${isCM ? '#c2410c' : '#15803d'};font-weight:600;">${isCM ? 'Congé maladie' : 'Congés payés'}</td>`;
+          return `<td style="background-color:${isCM ? '#ffedd5' : '#dcfce7'};color:${isCM ? '#c2410c' : '#15803d'};font-weight:600;">${isCM ? t('common.sickLeave') : t('common.paidLeave')}</td>`;
         }
         const isWorking = day && !day.is_off;
         if (isWorking) {
@@ -94,7 +94,7 @@ export default function WeekCalendar({
             + `${day.start_time?.slice(0, 5)}<br/>${day.end_time?.slice(0, 5)}${slot2}`
             + `</td>`;
         }
-        return `<td class="cell-rest">Repos</td>`;
+        return `<td class="cell-rest">${t('common.rest')}</td>`;
       }).join('');
 
       const hrs = row.totalHours % 1 === 0 ? `${row.totalHours}h` : `${row.totalHours.toFixed(1)}h`;
@@ -107,14 +107,14 @@ export default function WeekCalendar({
 
     const html = `<table>
       <thead><tr>
-        <th class="th-name">Employé</th>${headerCells}<th>Total</th>
+        <th class="th-name">${t('common.employee')}</th>${headerCells}<th>${t('common.total')}</th>
       </tr></thead>
       <tbody>${bodyRows}</tbody>
     </table>`;
 
     openPrintWindow(
       `Planning — Semaine du ${weekLabel}`,
-      department || 'Tous les départements',
+      department || t('wc.allDepartments'),
       html
     );
   }
@@ -133,7 +133,7 @@ export default function WeekCalendar({
             onClick={() => setWeekStart(startOfWeek(new Date(), { weekStartsOn: 1 }))}
             className="btn-secondary px-3 py-2 text-sm"
           >
-            Aujourd'hui
+            {t('common.today')}
           </button>
           <button onClick={() => setWeekStart(addWeeks(weekStart, 1))} className="btn-secondary p-2">
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -164,7 +164,7 @@ export default function WeekCalendar({
                     </svg>
                   </button>
                   <span className="text-sm font-semibold text-slate-700 capitalize">
-                    {format(pickerMonth, 'MMMM yyyy', { locale: fr })}
+                    {format(pickerMonth, 'MMMM yyyy', { locale: dateLocale })}
                   </span>
                   <button onClick={() => setPickerMonth(m => addMonths(m, 1))} className="p-1 hover:bg-slate-100 rounded transition-colors">
                     <svg className="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -226,7 +226,7 @@ export default function WeekCalendar({
             onClick={() => setShowStats(!showStats)}
             className={clsx('btn-secondary text-sm', showStats && 'bg-celadon-100 border-celadon-300 text-celadon-700')}
           >
-            Stats du mois
+            {t('wc.statsMonth')}
           </button>
           <button onClick={handleExportPDF} disabled={loading || visible.length === 0} className="btn-secondary text-sm flex items-center gap-1.5">
             <PdfIcon />
@@ -247,7 +247,7 @@ export default function WeekCalendar({
             <thead>
               <tr className="bg-celadon-500 text-white">
                 <th className="py-3 px-3 text-left text-sm font-medium w-32 sticky left-0 bg-celadon-500 z-10">
-                  Employé
+                  {t('common.employee')}
                 </th>
                 {weekDates.map((date, i) => {
                   const isToday = format(date, 'yyyy-MM-dd') === format(new Date(), 'yyyy-MM-dd');
@@ -261,30 +261,30 @@ export default function WeekCalendar({
                       )}
                       style={i === 5 ? { borderRight: 'none' } : i === 6 ? { borderRight: '2px solid #cbd5e1' } : undefined}
                     >
-                      <div>{DAYS_FR[i]}</div>
+                      <div>{daysShort[i]}</div>
                       <div className="text-xs font-normal opacity-80">
                         {format(date, 'd/MM')}
                       </div>
                     </th>
                   );
                 })}
-                <th className="py-3 px-3 text-center text-sm font-medium w-20">Total</th>
+                <th className="py-3 px-3 text-center text-sm font-medium w-20">{t('common.total')}</th>
               </tr>
             </thead>
             <tbody>
               {loading ? (
                 <tr>
                   <td colSpan={9} className="py-12 text-center text-slate-500 text-sm">
-                    Chargement...
+                    {t('common.loading')}
                   </td>
                 </tr>
               ) : visible.length === 0 ? (
                 <tr>
                   <td colSpan={9} className="py-12 text-center text-slate-500 text-sm">
                     {schedules.length === 0 ? (
-                      <>Aucun employé.{' '}<a href="/manager/dashboard/employes" className="text-celadon-600 underline">Ajouter des employés</a></>
+                      <>{t('wc.noEmployee')}{' '}<a href="/manager/dashboard/employes" className="text-celadon-600 underline">{t('wc.addEmployees')}</a></>
                     ) : (
-                      <>Aucun employé dans ce département.</>
+                      <>{t('wc.noEmployeeInDept')}</>
                     )}
                   </td>
                 </tr>
@@ -349,7 +349,7 @@ export default function WeekCalendar({
                           >
                             {isLeave ? (
                               <span className={leaveType === 'cm' ? 'text-orange-700' : 'text-green-700'}>
-                                {leaveType === 'cm' ? 'Congé maladie' : 'Congés payés'}
+                                {leaveType === 'cm' ? t('common.sickLeave') : t('common.paidLeave')}
                               </span>
                             ) : isWorking ? (
                               <>
@@ -367,7 +367,7 @@ export default function WeekCalendar({
                                 )}
                               </>
                             ) : (
-                              <span>Repos</span>
+                              <span>{t('common.rest')}</span>
                             )}
                           </button>
                         </td>
@@ -392,12 +392,12 @@ export default function WeekCalendar({
         {/* Legend */}
         <div className="px-4 py-2 bg-slate-50 border-t border-slate-100 flex flex-wrap gap-4 text-xs text-slate-500">
           <span className="flex items-center gap-1">
-            <span className="inline-block w-3 h-3 rounded bg-green-200" /> Congés payés (CP)
+            <span className="inline-block w-3 h-3 rounded bg-green-200" /> {t('common.paidLeave')} ({t('common.cp')})
           </span>
           <span className="flex items-center gap-1">
-            <span className="inline-block w-3 h-3 rounded bg-orange-200" /> Congé maladie (CM)
+            <span className="inline-block w-3 h-3 rounded bg-orange-200" /> {t('common.sickLeave')} ({t('common.cm')})
           </span>
-          {!readOnly && <span>Cliquer sur une case pour modifier</span>}
+          {!readOnly && <span>{t('wc.clickToEdit')}</span>}
         </div>
       </div>
 

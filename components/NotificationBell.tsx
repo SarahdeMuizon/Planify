@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from 'react';
 import { format } from 'date-fns';
-import { fr } from 'date-fns/locale';
+import { useLanguage } from '@/lib/i18n/LanguageContext';
 
 interface Notification {
   id: number;
@@ -14,6 +14,7 @@ interface Notification {
 }
 
 export default function NotificationBell() {
+  const { t, dateLocale } = useLanguage();
   const [notifs, setNotifs] = useState<Notification[]>([]);
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -52,7 +53,7 @@ export default function NotificationBell() {
   }
 
   function fmtTime(iso: string) {
-    try { return format(new Date(iso), 'd MMM HH:mm', { locale: fr }); } catch { return ''; }
+    try { return format(new Date(iso), 'd MMM HH:mm', { locale: dateLocale }); } catch { return ''; }
   }
 
   const icon = (type: string) => type === 'leave_request' ? '📋' : '🕐';
@@ -62,7 +63,7 @@ export default function NotificationBell() {
       <button
         onClick={handleOpen}
         className="relative p-1.5 rounded-lg hover:bg-celadon-600 transition-colors text-white/80 hover:text-white"
-        title="Notifications"
+        title={t('notif.title')}
       >
         <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
@@ -78,13 +79,13 @@ export default function NotificationBell() {
       {open && (
         <div className="fixed sm:absolute top-24 sm:top-full left-1/2 sm:left-auto -translate-x-1/2 sm:translate-x-0 sm:right-0 sm:mt-2 w-[calc(100vw-2rem)] sm:w-80 bg-white border border-slate-200 rounded-xl shadow-xl z-50 overflow-hidden">
           <div className="px-4 py-2.5 bg-slate-50 border-b border-slate-100 flex items-center justify-between">
-            <span className="text-sm font-semibold text-slate-700">Notifications</span>
+            <span className="text-sm font-semibold text-slate-700">{t('notif.title')}</span>
             {notifs.length > 0 && (
-              <span className="text-xs text-slate-400">{notifs.length} au total</span>
+              <span className="text-xs text-slate-400">{t('notif.total', { count: notifs.length })}</span>
             )}
           </div>
           {notifs.length === 0 ? (
-            <div className="py-8 text-center text-slate-400 text-sm">Aucune notification</div>
+            <div className="py-8 text-center text-slate-400 text-sm">{t('notif.none')}</div>
           ) : (
             <div className="max-h-80 overflow-y-auto divide-y divide-slate-100">
               {notifs.map(n => (

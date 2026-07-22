@@ -2,8 +2,9 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { format, addDays, subDays, startOfWeek } from 'date-fns';
-import { fr } from 'date-fns/locale';
 import type { EmployeeWeek } from '@/types';
+import type { Locale } from 'date-fns';
+import { useLanguage } from '@/lib/i18n/LanguageContext';
 import clsx from 'clsx';
 
 interface TimeclockRow {
@@ -36,21 +37,24 @@ function toMins(t: string | null): number | null {
   return h * 60 + m;
 }
 
-function diffLabel(planned: string | null, actual: string | null): { text: string; cls: string } | null {
+function diffLabel(planned: string | null, actual: string | null, onTimeLabel: string): { text: string; cls: string } | null {
   const p = toMins(planned), a = toMins(actual);
   if (p === null || a === null) return null;
   const diff = a - p;
   const abs = Math.abs(diff);
-  const text = diff === 0 ? 'À l\'heure' : diff > 0 ? `+${diff} min` : `${diff} min`;
+  const text = diff === 0 ? onTimeLabel : diff > 0 ? `+${diff} min` : `${diff} min`;
   const cls = abs <= 5 ? 'text-green-600' : abs <= 15 ? 'text-orange-500' : 'text-red-600';
   return { text, cls };
 }
 
-function fmtDate(d: Date) {
-  return format(d, 'EEEE d MMMM yyyy', { locale: fr });
+function fmtDate(d: Date, locale: Locale) {
+  return format(d, 'EEEE d MMMM yyyy', { locale });
 }
 
 export default function TimeclockManager() {
+  const { t, dateLocale } = useLanguage();
+  const onTimeLabel = t('tc.onTime');
+  const dl = (planned: string | null, actual: string | null) => diffLabel(planned, actual, onTimeLabel);
   const [selectedDate, setSelectedDate] = useState(() => format(new Date(), 'yyyy-MM-dd'));
   const [entries, setEntries] = useState<TimeclockRow[]>([]);
   const [schedules, setSchedules] = useState<EmployeeWeek[]>([]);
@@ -119,8 +123,8 @@ export default function TimeclockManager() {
 
     // Compute diffs
     for (const row of map.values()) {
-      const ad = diffLabel(row.scheduledStart, row.arrival);
-      const dd = diffLabel(row.scheduledEnd, row.departure);
+      const ad = dl(row.scheduledStart, row.arrival);
+      const dd = dl(row.scheduledEnd, row.departure);
       row.arrivalDiff = ad ? toMins(row.arrival)! - toMins(row.scheduledStart)! : null;
       row.departureDiff = dd ? toMins(row.departure)! - toMins(row.scheduledEnd)! : null;
     }
@@ -141,14 +145,14 @@ export default function TimeclockManager() {
           </svg>
         </button>
         <button onClick={() => setSelectedDate(format(new Date(), 'yyyy-MM-dd'))} className="btn-secondary px-3 py-2 text-sm">
-          Aujourd'hui
+          {t('common.today')}
         </button>
         <button onClick={() => setSelectedDate(format(addDays(date, 1), 'yyyy-MM-dd'))} className="btn-secondary p-2">
           <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
           </svg>
         </button>
-        <span className="text-sm font-semibold text-slate-700 ml-1 capitalize">{fmtDate(date)}</span>
+        <span className="text-sm font-semibold text-slate-700 ml-1 capitalize">{fmtDate(date, dateLocale)}</span>
         <div className="ml-auto">
           <input
             type="date"
@@ -165,30 +169,30 @@ export default function TimeclockManager() {
           <table className="w-full min-w-[640px]">
             <thead>
               <tr className="bg-celadon-500 text-white text-sm">
-                <th className="py-3 px-4 text-left font-medium sticky left-0 bg-celadon-500 w-36">Employé</th>
-                <th className="py-3 px-3 text-center font-medium text-white/70 w-20" title="Horaire prévu">Prévu</th>
-                <th className="py-3 px-3 text-center font-medium w-20">Arrivée</th>
-                <th className="py-3 px-3 text-center font-medium w-20">Début pause déj.</th>
-                <th className="py-3 px-3 text-center font-medium text-white/70 w-16">Écart</th>
-                <th className="py-3 px-3 text-center font-medium w-20">Fin pause déj.</th>
-                <th className="py-3 px-3 text-center font-medium w-20">Départ soir</th>
-                <th className="py-3 px-3 text-center font-medium text-white/60 w-20">Actions</th>
+                <th className="py-3 px-4 text-left font-medium sticky left-0 bg-celadon-500 w-36">{t('common.employee')}</th>
+                <th className="py-3 px-3 text-center font-medium text-white/70 w-20" title={t('tc.scheduled')}>{t('tc.scheduled')}</th>
+                <th className="py-3 px-3 text-center font-medium w-20">{t('tc.arrival')}</th>
+                <th className="py-3 px-3 text-center font-medium w-20">{t('tc.lunchStart')}</th>
+                <th className="py-3 px-3 text-center font-medium text-white/70 w-16">{t('tc.diff')}</th>
+                <th className="py-3 px-3 text-center font-medium w-20">{t('tc.lunchEnd')}</th>
+                <th className="py-3 px-3 text-center font-medium w-20">{t('tc.eveningDeparture')}</th>
+                <th className="py-3 px-3 text-center font-medium text-white/60 w-20">{t('tc.actions')}</th>
               </tr>
             </thead>
             <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan={8} className="py-12 text-center text-slate-400 text-sm">Chargement...</td>
+                  <td colSpan={8} className="py-12 text-center text-slate-400 text-sm">{t('common.loading')}</td>
                 </tr>
               ) : merged.length === 0 ? (
                 <tr>
                   <td colSpan={8} className="py-12 text-center text-slate-400 text-sm">
-                    Aucun pointage ni planning ce jour.
+                    {t('tc.noEntry')}
                   </td>
                 </tr>
               ) : (
                 merged.map((row, i) => {
-                  const arrDiff = diffLabel(row.scheduledStart, row.arrival);
+                  const arrDiff = dl(row.scheduledStart, row.arrival);
                   const e1 = entries.find(e => e.employee_id === row.employee_id && e.type === 'arrival');
                   const e2 = entries.find(e => e.employee_id === row.employee_id && e.type === 'departure');
                   const e3 = entries.find(e => e.employee_id === row.employee_id && e.type === 'arrival2');
@@ -205,7 +209,7 @@ export default function TimeclockManager() {
                     return (
                       <button onClick={() => handleDelete(entry.id)} disabled={deletingId === entry.id}
                         className="text-[10px] text-slate-300 hover:text-red-500 px-0.5"
-                        title={`Supprimer ${entry.type}`}>
+                        title={t('tc.delete', { type: entry.type })}>
                         {deletingId === entry.id ? '…' : '✕'}
                       </button>
                     );
@@ -268,11 +272,11 @@ export default function TimeclockManager() {
         {/* Legend */}
         {!loading && merged.length > 0 && (
           <div className="px-4 py-2 bg-slate-50 border-t border-slate-100 text-xs text-slate-400 flex flex-wrap gap-4">
-            <span className="text-green-600 font-medium">À l'heure (≤5 min)</span>
-            <span className="text-orange-500 font-medium">Léger retard (5–15 min)</span>
-            <span className="text-red-600 font-medium">Retard (&gt;15 min)</span>
-            <span>Négatif = en avance</span>
-            <span className="text-slate-400">Les colonnes Matin / Début pause déj. / Fin pause déj. / Soir correspondent aux 4 pointages possibles</span>
+            <span className="text-green-600 font-medium">{t('tc.onTimeLegend')}</span>
+            <span className="text-orange-500 font-medium">{t('tc.slightDelay')}</span>
+            <span className="text-red-600 font-medium">{t('tc.delay')}</span>
+            <span>{t('tc.negative')}</span>
+            <span className="text-slate-400">{t('tc.columnsLegend')}</span>
           </div>
         )}
       </div>

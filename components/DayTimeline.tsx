@@ -2,8 +2,8 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { format, addDays, subDays, startOfWeek, subWeeks, getDay, startOfMonth, getDaysInMonth, addMonths, subMonths } from 'date-fns';
-import { fr } from 'date-fns/locale';
 import type { EmployeeWeek, DaySchedule, Employee } from '@/types';
+import { useLanguage } from '@/lib/i18n/LanguageContext';
 import clsx from 'clsx';
 import { openPrintWindow } from '@/lib/print';
 import { isOvernightShift, calcHours } from '@/lib/schedule';
@@ -131,6 +131,7 @@ function getCurrentSlotIdx(): number | null {
 
 // ── Component ─────────────────────────────────────────────────────────────
 export default function DayTimeline({ department, fetchToken }: { department?: string; fetchToken?: string }) {
+  const { t, dateLocale } = useLanguage();
   const [selectedDate, setSelectedDate] = useState<Date>(() => new Date());
   const [showPicker, setShowPicker] = useState(false);
   const [pickerMonth, setPickerMonth] = useState<Date>(() => startOfMonth(new Date()));
@@ -214,7 +215,7 @@ export default function DayTimeline({ department, fetchToken }: { department?: s
     );
 
     const empHeaders = entries.map(({ employee, visuals }) => {
-      let sub = 'Repos';
+      let sub = t('common.rest');
       if (visuals.length > 0) {
         sub = visuals.map(v =>
           v.isOvernightEnd   ? `🌙→${v.actualEnd.slice(0, 5)}`
@@ -262,15 +263,15 @@ export default function DayTimeline({ department, fetchToken }: { department?: s
     ).join('');
 
     const html = `<table>
-      <thead><tr><th class="th-name">Heure</th>${empHeaders}<th>Nb</th></tr></thead>
+      <thead><tr><th class="th-name">${t('dt.hour')}</th>${empHeaders}<th>${t('dt.count')}</th></tr></thead>
       <tbody>${bodyRows}</tbody>
-      <tfoot><tr><td class="td-name">Total</td>${footerCells}<td></td></tr></tfoot>
+      <tfoot><tr><td class="td-name">${t('common.total')}</td>${footerCells}<td></td></tr></tfoot>
     </table>`;
 
-    const dateLabel = format(selectedDate, 'EEEE d MMMM yyyy', { locale: fr });
+    const dateLabel = format(selectedDate, 'EEEE d MMMM yyyy', { locale: dateLocale });
     openPrintWindow(
       `Timeline — ${dateLabel.charAt(0).toUpperCase() + dateLabel.slice(1)}`,
-      department || 'Tous les départements',
+      department || t('wc.allDepartments'),
       html,
       false,  // portrait
       true,   // compact : tient sur une seule page A4 portrait / smartphone
@@ -290,7 +291,7 @@ export default function DayTimeline({ department, fetchToken }: { department?: s
             </svg>
           </button>
           <button onClick={() => setSelectedDate(new Date())} className="btn-secondary px-3 py-2 text-sm">
-            Aujourd'hui
+            {t('common.today')}
           </button>
           <button onClick={() => setSelectedDate(d => addDays(d, 1))} className="btn-secondary p-2">
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -303,7 +304,7 @@ export default function DayTimeline({ department, fetchToken }: { department?: s
               onClick={() => { setPickerMonth(startOfMonth(selectedDate)); setShowPicker(p => !p); }}
               className="text-sm font-medium text-slate-700 hover:text-celadon-600 transition-colors capitalize flex items-center gap-1"
             >
-              {format(selectedDate, 'EEEE d MMMM yyyy', { locale: fr })}
+              {format(selectedDate, 'EEEE d MMMM yyyy', { locale: dateLocale })}
               <svg className="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
               </svg>
@@ -319,7 +320,7 @@ export default function DayTimeline({ department, fetchToken }: { department?: s
                     </svg>
                   </button>
                   <span className="text-sm font-semibold text-slate-700 capitalize">
-                    {format(pickerMonth, 'MMMM yyyy', { locale: fr })}
+                    {format(pickerMonth, 'MMMM yyyy', { locale: dateLocale })}
                   </span>
                   <button onClick={() => setPickerMonth(m => addMonths(m, 1))} className="p-1 hover:bg-slate-100 rounded transition-colors">
                     <svg className="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -370,11 +371,11 @@ export default function DayTimeline({ department, fetchToken }: { department?: s
         <div className="flex items-center gap-2 text-sm">
           {isToday && (
             <span className="bg-celadon-100 text-celadon-700 px-2.5 py-1 rounded-full font-medium">
-              {presentNow.length} présent{presentNow.length !== 1 ? 's' : ''} maintenant
+              {presentNow.length} {t('dt.presentNow')}
             </span>
           )}
           <span className="bg-slate-100 text-slate-600 px-2.5 py-1 rounded-full">
-            {workingToday.length} travaillent ce jour
+            {workingToday.length} {t('dt.workingToday')}
           </span>
           <button
             onClick={handleExportPDF}
@@ -396,7 +397,7 @@ export default function DayTimeline({ department, fetchToken }: { department?: s
             <thead className="sticky top-0 z-20">
               <tr className="bg-celadon-500 text-white">
                 <th className="w-16 py-3 px-3 text-left text-xs font-medium text-white/70 sticky left-0 bg-celadon-500 z-30">
-                  Heure
+                  {t('dt.hour')}
                 </th>
 
                 {loading
@@ -425,7 +426,7 @@ export default function DayTimeline({ department, fetchToken }: { department?: s
                           </span>
                           {isLeave ? (
                             <span className={`text-[10px] px-1.5 py-0.5 rounded font-medium text-white ${leaveType === 'cm' ? 'bg-orange-500' : 'bg-green-500'}`}>
-                              {leaveType === 'cm' ? 'Maladie' : 'Congés'}
+                              {leaveType === 'cm' ? t('dt.sick') : t('dt.leave')}
                             </span>
                           ) : visuals.length > 0 ? (
                             <span className="text-[10px] text-white/70 text-center">
@@ -446,7 +447,7 @@ export default function DayTimeline({ department, fetchToken }: { department?: s
                     ))}
 
                 {!loading && entries.length > 0 && (
-                  <th className="px-3 py-3 text-xs font-medium text-slate-400 w-14 text-center">Nb</th>
+                  <th className="px-3 py-3 text-xs font-medium text-slate-400 w-14 text-center">{t('dt.count')}</th>
                 )}
               </tr>
             </thead>
@@ -456,7 +457,7 @@ export default function DayTimeline({ department, fetchToken }: { department?: s
               {loading ? (
                 <tr>
                   <td colSpan={10} className="py-16 text-center text-slate-400 text-sm">
-                    Chargement...
+                    {t('common.loading')}
                   </td>
                 </tr>
               ) : (
@@ -561,7 +562,7 @@ export default function DayTimeline({ department, fetchToken }: { department?: s
               <tfoot>
                 <tr className="bg-slate-50 border-t-2 border-slate-200 sticky bottom-0">
                   <td className="sticky left-0 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-500">
-                    Total
+                    {t('common.total')}
                   </td>
                   {entries.map(({ employee, visuals, actualHours: h }) => (
                     <td key={employee.id} className="px-2 py-2 text-center">
@@ -587,9 +588,9 @@ export default function DayTimeline({ department, fetchToken }: { department?: s
           {/* Empty state */}
           {!loading && entries.length === 0 && (
             <div className="py-16 text-center text-slate-400 text-sm">
-              Aucun employé.{' '}
+              {t('wc.noEmployee')}{' '}
               <a href="/manager/dashboard/employes" className="text-celadon-600 underline">
-                Ajouter des employés
+                {t('wc.addEmployees')}
               </a>
             </div>
           )}
@@ -598,8 +599,8 @@ export default function DayTimeline({ department, fetchToken }: { department?: s
         {/* Legend */}
         {!loading && entries.length > 0 && (
           <div className="px-4 py-2 bg-slate-50 border-t border-slate-100 text-xs text-slate-400 flex flex-wrap gap-4">
-            <span>🌙 = créneau de nuit chevauchant minuit</span>
-            <span>🌙→ = heure de fin du créneau de nuit du jour précédent</span>
+            <span>{t('dt.overnightLegend')}</span>
+            <span>{t('dt.overnightBleedLegend')}</span>
           </div>
         )}
       </div>

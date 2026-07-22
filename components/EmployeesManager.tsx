@@ -4,9 +4,11 @@ import { useState, useEffect, FormEvent } from 'react';
 import type { Employee, EmployeeRole } from '@/types';
 import { EMPLOYEE_COLORS, DEPARTMENTS } from '@/types';
 import TemplateEditor from './TemplateEditor';
+import { useLanguage } from '@/lib/i18n/LanguageContext';
 import clsx from 'clsx';
 
 export default function EmployeesManager() {
+  const { t } = useLanguage();
   const [employees, setEmployees] = useState<Employee[]>([]);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
@@ -83,7 +85,7 @@ export default function EmployeesManager() {
   }
 
   async function handleDelete(emp: Employee) {
-    if (!confirm(`Supprimer ${emp.name} ? Tous ses plannings seront effacés.`)) return;
+    if (!confirm(t('emp.confirmDelete', { name: emp.name }))) return;
     await fetch(`/api/employes/${emp.id}`, { method: 'DELETE' });
     if (selectedEmployee?.id === emp.id) setSelectedEmployee(null);
     fetchEmployees();
@@ -101,7 +103,7 @@ export default function EmployeesManager() {
   return (
     <div className="p-4 max-w-screen-xl mx-auto">
       <div className="flex items-center justify-between mb-4 flex-wrap gap-2">
-        <h1 className="text-lg font-semibold text-slate-900">Employés</h1>
+        <h1 className="text-lg font-semibold text-slate-900">{t('emp.title')}</h1>
         <div className="flex items-center gap-2">
           <button
             onClick={() => setShowInactive(v => !v)}
@@ -109,13 +111,13 @@ export default function EmployeesManager() {
               showInactive ? 'bg-slate-600 text-white border-slate-600' : 'bg-white text-slate-500 border-slate-200 hover:border-slate-300'
             )}
           >
-            {showInactive ? 'Masquer anciens' : 'Voir anciens employés'}
+            {showInactive ? t('emp.hideOld') : t('emp.showOld')}
           </button>
           <button onClick={openAdd} className="btn-primary text-sm flex items-center gap-2">
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
             </svg>
-            Ajouter
+            {t('common.add')}
           </button>
         </div>
       </div>
@@ -124,10 +126,10 @@ export default function EmployeesManager() {
         {/* Employee list */}
         <div className="card divide-y divide-slate-100">
           {loading ? (
-            <div className="p-6 text-center text-slate-400 text-sm">Chargement...</div>
+            <div className="p-6 text-center text-slate-400 text-sm">{t('common.loading')}</div>
           ) : employees.filter(e => showInactive || isActive(e)).length === 0 ? (
             <div className="p-6 text-center text-slate-400 text-sm">
-              {employees.length === 0 ? 'Aucun employé. Ajoutez le premier !' : 'Aucun employé actif.'}
+              {employees.length === 0 ? t('emp.noEmployees') : t('emp.noActiveEmployees')}
             </div>
           ) : (
             employees.filter(e => showInactive || isActive(e)).map((emp) => (
@@ -153,7 +155,7 @@ export default function EmployeesManager() {
                         ? 'bg-purple-100 text-purple-700'
                         : 'bg-celadon-100 text-celadon-700'
                     )}>
-                      {emp.department === 'Gestion Hôtel' ? 'Hôtel' : 'Clientèle'}
+                      {emp.department === 'Gestion Hôtel' ? t('common.hotel') : t('common.clientele')}
                     </span>
                     {emp.role === 'admin' && (
                       <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-700">Admin</span>
@@ -161,7 +163,7 @@ export default function EmployeesManager() {
                     <span className={clsx('text-[10px] font-bold px-1.5 py-0.5 rounded-full',
                       isActive(emp) ? 'bg-green-100 text-green-700' : 'bg-slate-100 text-slate-500'
                     )}>
-                      {isActive(emp) ? 'Actif' : 'Inactif'}
+                      {isActive(emp) ? t('emp.active') : t('emp.inactive')}
                     </span>
                     <span className="text-xs text-slate-400 truncate">/planning/{emp.access_token.slice(0, 8)}…</span>
                   </div>
@@ -169,7 +171,7 @@ export default function EmployeesManager() {
                 <div className="flex items-center gap-1 flex-shrink-0">
                   <button
                     onClick={() => setSelectedEmployee(selectedEmployee?.id === emp.id ? null : emp)}
-                    title="Modifier le planning type"
+                    title={t('emp.editTemplate')}
                     className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-celadon-600 transition-colors"
                   >
                     <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -178,7 +180,7 @@ export default function EmployeesManager() {
                   </button>
                   <button
                     onClick={() => copyLink(emp)}
-                    title="Copier le lien"
+                    title={t('emp.copyLink')}
                     className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-green-600 transition-colors"
                   >
                     {copiedToken === emp.id ? (
@@ -193,7 +195,7 @@ export default function EmployeesManager() {
                   </button>
                   <button
                     onClick={() => openEdit(emp)}
-                    title="Modifier"
+                    title={t('common.edit')}
                     className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-700 transition-colors"
                   >
                     <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -202,7 +204,7 @@ export default function EmployeesManager() {
                   </button>
                   <button
                     onClick={() => handleDelete(emp)}
-                    title="Supprimer"
+                    title={t('common.delete')}
                     className="p-1.5 rounded-lg hover:bg-red-50 text-slate-400 hover:text-red-600 transition-colors"
                   >
                     <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -223,7 +225,7 @@ export default function EmployeesManager() {
             <svg className="w-10 h-10 mb-2 opacity-30" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
             </svg>
-            <p className="text-sm">Sélectionnez un employé pour modifier<br/>son planning type (récurrent)</p>
+            <p className="text-sm" style={{ whiteSpace: 'pre-line' }}>{t('emp.selectToEdit')}</p>
           </div>
         )}
       </div>
@@ -233,24 +235,24 @@ export default function EmployeesManager() {
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
           <div className="card w-full max-w-sm p-5 shadow-xl">
             <h2 className="font-semibold text-slate-900 mb-4">
-              {editingEmployee ? 'Modifier' : 'Nouvel employé'}
+              {editingEmployee ? t('emp.modalEdit') : t('emp.modalNew')}
             </h2>
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Nom</label>
+                <label className="block text-sm font-medium text-slate-700 mb-1">{t('common.name')}</label>
                 <input
                   type="text"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   className="input-field"
-                  placeholder="Prénom Nom"
+                  placeholder={t('emp.namePlaceholder')}
                   required
                   autoFocus
                 />
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Département</label>
+                <label className="block text-sm font-medium text-slate-700 mb-1">{t('common.department')}</label>
                 <div className="flex gap-2">
                   {DEPARTMENTS.map((d) => (
                     <button
@@ -266,14 +268,14 @@ export default function EmployeesManager() {
                           : 'bg-white text-slate-600 border-slate-200 hover:border-slate-300'
                       )}
                     >
-                      {d}
+                      {d === 'Gestion Hôtel' ? t('common.hotel') : t('common.clientele')}
                     </button>
                   ))}
                 </div>
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-2">Couleur</label>
+                <label className="block text-sm font-medium text-slate-700 mb-2">{t('common.color')}</label>
                 <div className="flex flex-wrap gap-2">
                   {EMPLOYEE_COLORS.map((c) => (
                     <button
@@ -293,25 +295,25 @@ export default function EmployeesManager() {
               {/* Contract dates */}
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-medium text-slate-600 mb-1">Date d'entrée</label>
+                  <label className="block text-xs font-medium text-slate-600 mb-1">{t('emp.entryDate')}</label>
                   <input type="date" value={contractStart} onChange={e => setContractStart(e.target.value)} className="input-field text-sm" />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-600 mb-1">Date de sortie</label>
+                  <label className="block text-xs font-medium text-slate-600 mb-1">{t('emp.exitDate')}</label>
                   <input type="date" value={contractEnd} min={contractStart || undefined} onChange={e => setContractEnd(e.target.value)} className="input-field text-sm" />
                 </div>
               </div>
               {contractEnd && contractEnd < todayStr && (
                 <p className="text-xs text-amber-600 bg-amber-50 rounded px-2 py-1">
-                  Cet employé sera marqué "Inactif" et n'apparaîtra plus dans les plannings futurs.
+                  {t('emp.willBeInactive')}
                 </p>
               )}
 
               {/* Role toggle */}
               <div className="flex items-center justify-between p-3 bg-slate-50 rounded-lg">
                 <div>
-                  <div className="text-sm font-medium text-slate-700">Accès administrateur</div>
-                  <div className="text-xs text-slate-400 mt-0.5">Accès complet via lien personnel</div>
+                  <div className="text-sm font-medium text-slate-700">{t('emp.adminAccess')}</div>
+                  <div className="text-xs text-slate-400 mt-0.5">{t('emp.adminAccessDesc')}</div>
                 </div>
                 <button
                   type="button"
@@ -330,10 +332,10 @@ export default function EmployeesManager() {
 
               <div className="flex gap-2 pt-2">
                 <button type="button" onClick={() => setShowForm(false)} className="btn-secondary flex-1">
-                  Annuler
+                  {t('common.cancel')}
                 </button>
                 <button type="submit" disabled={saving} className="btn-primary flex-1">
-                  {saving ? '...' : editingEmployee ? 'Enregistrer' : 'Ajouter'}
+                  {saving ? '...' : editingEmployee ? t('common.save') : t('common.add')}
                 </button>
               </div>
             </form>

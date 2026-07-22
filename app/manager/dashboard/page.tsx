@@ -9,18 +9,18 @@ import LeaveRequestsManager from '@/components/LeaveRequestsManager';
 import EmployeePlanning from '@/components/EmployeePlanning';
 import TimeclockManager from '@/components/TimeclockManager';
 import ReceptionPlanning from '@/components/ReceptionPlanning';
-import { DEPARTMENTS } from '@/types';
+import { useLanguage } from '@/lib/i18n/LanguageContext';
 import clsx from 'clsx';
 
 type View = 'week' | 'day' | 'rest' | 'leaves' | 'requests' | 'timeclock' | 'planning' | 'myplan';
 
-const DEPT_TABS = [
-  { value: '', label: 'Tous', color: 'slate' },
-  { value: 'Gestion Clientèle', label: 'Clientèle', color: 'celadon' },
-  { value: 'Gestion Hôtel', label: 'Hôtel', color: 'purple' },
-] as const;
-
 export default function DashboardPage() {
+  const { t } = useLanguage();
+  const DEPT_TABS = [
+    { value: '', label: t('common.all'), color: 'slate' },
+    { value: 'Gestion Clientèle', label: t('common.clientele'), color: 'celadon' },
+    { value: 'Gestion Hôtel', label: t('common.hotel'), color: 'purple' },
+  ] as const;
   const [view, setView] = useState<View>('week');
   const [department, setDepartment] = useState<string>('');
   const [pendingCount, setPendingCount] = useState(0);
@@ -48,51 +48,51 @@ export default function DashboardPage() {
         <div className="flex min-w-max px-2 sm:px-4">
 
           <ViewTab
-            label="Semaine" fullLabel="Vue semaine"
+            label={t('tabs.week')} fullLabel={t('tabs.weekFull')}
             icon={<WeekIcon />}
             active={view === 'week'}
             onClick={() => setView('week')}
           />
           <ViewTab
-            label="Timeline"
+            label={t('tabs.timeline')}
             icon={<DayIcon />}
             active={view === 'day'}
             onClick={() => setView('day')}
           />
           <ViewTab
-            label="Repos" fullLabel="Jours de repos"
+            label={t('tabs.rest')} fullLabel={t('tabs.restFull')}
             icon={<RestIcon />}
             active={view === 'rest'}
             onClick={() => setView('rest')}
           />
           <ViewTab
-            label="Congés"
+            label={t('tabs.leaves')}
             icon={<LeaveIcon />}
             active={view === 'leaves'}
             onClick={() => setView('leaves')}
           />
           <ViewTab
-            label="Pointages"
+            label={t('tabs.timeclock')}
             icon={<ClockIcon />}
             active={view === 'timeclock'}
             onClick={() => setView('timeclock')}
           />
           <ViewTab
-            label="Demandes"
+            label={t('tabs.requests')}
             icon={<RequestIcon />}
             active={view === 'requests'}
             onClick={() => setView('requests')}
             badge={pendingCount}
           />
           <ViewTab
-            label="Planning"
+            label={t('tabs.planning')}
             icon={<ReceptionIcon />}
             active={view === 'planning'}
             onClick={() => setView('planning')}
           />
           {employeeToken && (
             <ViewTab
-              label="Moi" fullLabel="Mon planning"
+              label={t('tabs.me')} fullLabel={t('tabs.myPlanning')}
               icon={<UserIcon />}
               active={view === 'myplan'}
               onClick={() => setView('myplan')}
@@ -106,7 +106,7 @@ export default function DashboardPage() {
       {showDeptBar && (
         <div className="bg-slate-50 border-b border-slate-200 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           <div className="flex items-center gap-2 min-w-max px-4 py-2">
-            <span className="text-xs text-slate-400 font-medium mr-1 flex-shrink-0">Département :</span>
+            <span className="text-xs text-slate-400 font-medium mr-1 flex-shrink-0">{t('common.department')} :</span>
             {DEPT_TABS.map((tab) => (
               <button
                 key={tab.value}

@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import type { Employee, ScheduleTemplate } from '@/types';
-import { DAYS_FULL_FR } from '@/types';
+import { useLanguage } from '@/lib/i18n/LanguageContext';
 import clsx from 'clsx';
 
 const TIME_OPTIONS: string[] = [];
@@ -30,6 +30,7 @@ interface DayState {
 }
 
 export default function TemplateEditor({ employee }: { employee: Employee }) {
+  const { t, daysFull } = useLanguage();
   const [days, setDays] = useState<DayState[]>(
     Array.from({ length: 7 }, () => ({
       isWorking: false,
@@ -115,16 +116,16 @@ export default function TemplateEditor({ employee }: { employee: Employee }) {
           </span>
           <div>
             <div className="text-sm font-semibold text-slate-800">{employee.name}</div>
-            <div className="text-xs text-slate-500">Planning type hebdomadaire</div>
+            <div className="text-xs text-slate-500">{t('tpl.weeklyTemplate')}</div>
           </div>
         </div>
         <span className="text-sm font-bold text-slate-700">
-          {totalHours % 1 === 0 ? `${totalHours}h` : `${totalHours.toFixed(1)}h`}/sem.
+          {totalHours % 1 === 0 ? `${totalHours}h` : `${totalHours.toFixed(1)}h`}{t('tpl.perWeek')}
         </span>
       </div>
 
       {loading ? (
-        <div className="text-sm text-slate-400 py-4 text-center">Chargement...</div>
+        <div className="text-sm text-slate-400 py-4 text-center">{t('common.loading')}</div>
       ) : (
         <div className="space-y-2">
           {days.map((day, i) => (
@@ -138,7 +139,7 @@ export default function TemplateEditor({ employee }: { employee: Employee }) {
               {/* Ligne principale */}
               <div className="flex items-center gap-2">
                 <span className="w-16 text-xs font-medium text-slate-600 flex-shrink-0">
-                  {DAYS_FULL_FR[i].slice(0, 3)}.
+                  {daysFull[i].slice(0, 3)}.
                 </span>
 
                 <button
@@ -150,7 +151,7 @@ export default function TemplateEditor({ employee }: { employee: Employee }) {
                       : 'bg-slate-200 text-slate-500 hover:bg-slate-300'
                   )}
                 >
-                  {day.isWorking ? 'Travail' : 'Repos'}
+                  {day.isWorking ? t('tpl.work') : t('tpl.rest')}
                 </button>
 
                 {day.isWorking && (
@@ -179,7 +180,7 @@ export default function TemplateEditor({ employee }: { employee: Employee }) {
                 day.hasSlot2 ? (
                   <div className="mt-2 pl-[72px]">
                     <div className="flex items-center gap-2">
-                      <span className="text-[10px] text-slate-400 flex-shrink-0">+ coupure</span>
+                      <span className="text-[10px] text-slate-400 flex-shrink-0">+ {t('tpl.break')}</span>
                       <select
                         value={day.startTime2}
                         onChange={(e) => updateDay(i, { startTime2: e.target.value })}
@@ -198,7 +199,7 @@ export default function TemplateEditor({ employee }: { employee: Employee }) {
                       <button
                         onClick={() => updateDay(i, { hasSlot2: false })}
                         className="text-[10px] text-red-400 hover:text-red-600 flex-shrink-0"
-                        title="Supprimer le 2ème créneau"
+                        title={t('tpl.removeSlot2')}
                       >
                         ✕
                       </button>
@@ -210,7 +211,7 @@ export default function TemplateEditor({ employee }: { employee: Employee }) {
                       onClick={() => updateDay(i, { hasSlot2: true })}
                       className="text-[10px] text-slate-400 hover:text-celadon-600 transition-colors"
                     >
-                      + 2ème créneau
+                      {t('tpl.addSlot2')}
                     </button>
                   </div>
                 )
@@ -226,7 +227,7 @@ export default function TemplateEditor({ employee }: { employee: Employee }) {
           disabled={saving}
           className={clsx('btn-primary text-sm', saved && '!bg-green-600')}
         >
-          {saved ? 'Enregistré ✓' : saving ? 'Enregistrement...' : 'Enregistrer le modèle'}
+          {saved ? t('tpl.saved') : saving ? t('common.saving') : t('tpl.saveTemplate')}
         </button>
       </div>
     </div>

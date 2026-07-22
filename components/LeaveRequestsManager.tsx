@@ -2,8 +2,9 @@
 
 import { useState, useEffect } from 'react';
 import { format, differenceInCalendarDays } from 'date-fns';
-import { fr } from 'date-fns/locale';
+import type { Locale } from 'date-fns';
 import type { LeaveType } from '@/types';
+import { useLanguage } from '@/lib/i18n/LanguageContext';
 import clsx from 'clsx';
 
 interface LeaveRequest {
@@ -24,6 +25,7 @@ interface LeaveRequest {
 }
 
 function CertificateBlock({ data, name }: { data: string; name: string | null }) {
+  const { t } = useLanguage();
   const isImage = data.startsWith('data:image');
   return (
     <div className="mt-2">
@@ -31,15 +33,15 @@ function CertificateBlock({ data, name }: { data: string; name: string | null })
         <button
           onClick={() => window.open(data, '_blank')}
           className="block group relative"
-          title="Voir en grand"
+          title={t('lr.viewLarge')}
         >
           <img
             src={data}
-            alt="Certificat médical"
+            alt={t('ep.certificate')}
             className="max-h-28 rounded-lg border border-orange-200 object-cover shadow-sm group-hover:opacity-90 transition-opacity"
           />
           <span className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 bg-black/20 rounded-lg text-white text-xs font-medium transition-opacity">
-            Agrandir
+            {t('lr.enlarge')}
           </span>
         </button>
       ) : null}
@@ -56,23 +58,27 @@ function CertificateBlock({ data, name }: { data: string; name: string | null })
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
             d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13" />
         </svg>
-        {name || 'certificat_medical'}
+        {name || t('lr.medicalCertificate')}
       </button>
     </div>
   );
 }
 
-const TYPE_LABELS: Record<LeaveType, string> = { cp: 'Congés payés', cm: 'Congé maladie' };
+function typeLabels(t: (k: string) => string): Record<LeaveType, string> {
+  return { cp: t('common.paidLeave'), cm: t('common.sickLeave') };
+}
 const TYPE_COLORS: Record<LeaveType, string> = { cp: 'bg-green-100 text-green-700', cm: 'bg-orange-100 text-orange-700' };
 
-function fmtDate(d: string) {
-  return format(new Date(d + 'T00:00:00'), 'd MMM yyyy', { locale: fr });
+function fmtDate(d: string, locale: Locale) {
+  return format(new Date(d + 'T00:00:00'), 'd MMM yyyy', { locale });
 }
 function nbDays(start: string, end: string) {
   return differenceInCalendarDays(new Date(end + 'T00:00:00'), new Date(start + 'T00:00:00')) + 1;
 }
 
 export default function LeaveRequestsManager() {
+  const { t, dateLocale } = useLanguage();
+  const TYPE_LABELS = typeLabels(t);
   const [pending, setPending] = useState<LeaveRequest[]>([]);
   const [history, setHistory] = useState<LeaveRequest[]>([]);
   const [loading, setLoading] = useState(true);
@@ -128,7 +134,7 @@ export default function LeaveRequestsManager() {
       <div className="card overflow-hidden">
         <div className="px-4 py-3 bg-slate-50 border-b border-slate-100 flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <h2 className="text-sm font-semibold text-slate-800">Demandes en attente</h2>
+            <h2 className="text-sm font-semibold text-slate-800">{t('lr.pending')}</h2>
             {!loading && pending.length > 0 && (
               <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-amber-500 text-white text-[10px] font-bold">
                 {pending.length}
@@ -138,9 +144,9 @@ export default function LeaveRequestsManager() {
         </div>
 
         {loading ? (
-          <div className="py-10 text-center text-slate-400 text-sm">Chargement...</div>
+          <div className="py-10 text-center text-slate-400 text-sm">{t('common.loading')}</div>
         ) : pending.length === 0 ? (
-          <div className="py-10 text-center text-slate-400 text-sm">Aucune demande en attente.</div>
+          <div className="py-10 text-center text-slate-400 text-sm">{t('lr.noPending')}</div>
         ) : (
           <div className="divide-y divide-slate-100">
             {pending.map(req => (
@@ -160,7 +166,7 @@ export default function LeaveRequestsManager() {
                       </span>
                     </div>
                     <div className="text-sm text-slate-600 mt-0.5">
-                      {fmtDate(req.start_date)} → {fmtDate(req.end_date)}
+                      {fmtDate(req.start_date, dateLocale)} → {fmtDate(req.end_date, dateLocale)}
                       <span className="ml-2 text-xs text-slate-400">({nbDays(req.start_date, req.end_date)} j.)</span>
                     </div>
                     {req.comment && (
@@ -170,10 +176,10 @@ export default function LeaveRequestsManager() {
                       <CertificateBlock data={req.certificate_data} name={req.certificate_name} />
                     )}
                     {req.leave_type === 'cm' && !req.certificate_data && (
-                      <p className="text-[10px] text-slate-400 mt-1 italic">Aucun certificat joint</p>
+                      <p className="text-[10px] text-slate-400 mt-1 italic">{t('lr.noCertificate')}</p>
                     )}
                     <div className="text-[10px] text-slate-400 mt-1">
-                      Soumis le {format(new Date(req.created_at), 'd MMM yyyy à HH:mm', { locale: fr })}
+                      {t('lr.submittedOn', { date: format(new Date(req.created_at), 'd MMM yyyy HH:mm', { locale: dateLocale }) })}
                     </div>
 
                     {/* Reject form */}
@@ -184,7 +190,7 @@ export default function LeaveRequestsManager() {
                           value={rejectReason}
                           onChange={e => setRejectReason(e.target.value)}
                           className="input-field text-sm"
-                          placeholder="Motif du refus (optionnel)"
+                          placeholder={t('lr.rejectionReasonPlaceholder')}
                           autoFocus
                         />
                         <div className="flex gap-2">
@@ -193,13 +199,13 @@ export default function LeaveRequestsManager() {
                             disabled={processingId === req.id}
                             className="btn-danger text-xs px-3 py-1.5"
                           >
-                            {processingId === req.id ? '...' : 'Confirmer le refus'}
+                            {processingId === req.id ? '...' : t('lr.confirmRejection')}
                           </button>
                           <button
                             onClick={() => { setRejectingId(null); setRejectReason(''); }}
                             className="btn-secondary text-xs px-3 py-1.5"
                           >
-                            Annuler
+                            {t('common.cancel')}
                           </button>
                         </div>
                       </div>
@@ -210,14 +216,14 @@ export default function LeaveRequestsManager() {
                           disabled={processingId === req.id}
                           className="btn-primary text-xs px-4 py-1.5"
                         >
-                          {processingId === req.id ? '...' : 'Approuver'}
+                          {processingId === req.id ? '...' : t('lr.approve')}
                         </button>
                         <button
                           onClick={() => setRejectingId(req.id)}
                           disabled={processingId === req.id}
                           className="btn-secondary text-xs px-4 py-1.5 text-red-600 hover:bg-red-50 hover:border-red-200"
                         >
-                          Refuser
+                          {t('lr.reject')}
                         </button>
                       </div>
                     )}
@@ -237,7 +243,7 @@ export default function LeaveRequestsManager() {
             className="w-full px-4 py-3 bg-slate-50 border-b border-slate-100 flex items-center justify-between text-left"
           >
             <span className="text-sm font-semibold text-slate-800">
-              Historique ({history.length})
+              {t('lr.history', { count: history.length })}
             </span>
             <svg className={clsx('w-4 h-4 text-slate-400 transition-transform', showHistory && 'rotate-180')}
               fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -265,14 +271,14 @@ export default function LeaveRequestsManager() {
                         'bg-green-100 text-green-700': req.status === 'approved',
                         'bg-red-100 text-red-700': req.status === 'rejected',
                       })}>
-                        {req.status === 'approved' ? 'Approuvé' : 'Refusé'}
+                        {req.status === 'approved' ? t('lr.approved') : t('lr.rejected')}
                       </span>
                     </div>
                     <div className="text-xs text-slate-500 mt-0.5">
-                      {fmtDate(req.start_date)} → {fmtDate(req.end_date)}
+                      {fmtDate(req.start_date, dateLocale)} → {fmtDate(req.end_date, dateLocale)}
                     </div>
                     {req.rejection_reason && (
-                      <div className="text-xs text-red-500 mt-0.5">Motif : {req.rejection_reason}</div>
+                      <div className="text-xs text-red-500 mt-0.5">{t('lr.reason', { reason: req.rejection_reason })}</div>
                     )}
                     {req.leave_type === 'cm' && req.certificate_data && (
                       <CertificateBlock data={req.certificate_data} name={req.certificate_name} />

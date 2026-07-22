@@ -2,19 +2,11 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { format, getDaysInMonth, getDay, startOfMonth } from 'date-fns';
-import { fr } from 'date-fns/locale';
 import type { DaySchedule, Employee } from '@/types';
 import type { EmployeeMonthRow } from '@/lib/schedule';
+import { useLanguage } from '@/lib/i18n/LanguageContext';
 import clsx from 'clsx';
 import { openPrintWindow } from '@/lib/print';
-
-const MONTHS_FR = [
-  'Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin',
-  'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre',
-];
-
-// 0=Mon…6=Sun → short label
-const DAY_LETTERS = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
 
 // JS getDay (0=Sun) → Mon-based index
 function toMon0(jsDay: number) {
@@ -62,6 +54,8 @@ function saturate(hex: string, boost = 0.2): string {
 }
 
 export default function RestDaysCalendar({ department, fetchToken }: { department?: string; fetchToken?: string }) {
+  const { t, months, daysLetter: DAY_LETTERS } = useLanguage();
+  const MONTHS_FR = months;
   const now = new Date();
   const [year, setYear] = useState(now.getFullYear());
   const [month, setMonth] = useState(now.getMonth() + 1); // 1-based
@@ -166,7 +160,7 @@ export default function RestDaysCalendar({ department, fetchToken }: { departmen
 
     openPrintWindow(
       `Jours de repos — ${MONTHS_FR[month - 1]} ${year}`,
-      department || 'Tous les départements',
+      department || t('wc.allDepartments'),
       html
     );
   }
@@ -182,7 +176,7 @@ export default function RestDaysCalendar({ department, fetchToken }: { departmen
             </svg>
           </button>
           <button onClick={goToday} className="btn-secondary px-3 py-2 text-sm">
-            Ce mois
+            {t('common.today')}
           </button>
           <button onClick={nextMonth} className="btn-secondary p-2">
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -197,9 +191,9 @@ export default function RestDaysCalendar({ department, fetchToken }: { departmen
         <div className="flex items-center gap-3">
           {!loading && visible.length > 0 && (
             <span className="text-sm text-slate-500">
-              <span className="font-semibold text-slate-700">{totalRestSlots}</span> repos ·{' '}
-            <span className="font-semibold text-green-700">{totalLeaveSlots}</span> CP ·{' '}
-            <span className="font-semibold text-orange-600">{totalSickSlots}</span> CM
+              <span className="font-semibold text-slate-700">{totalRestSlots}</span> {t('rd.rest')} ·{' '}
+            <span className="font-semibold text-green-700">{totalLeaveSlots}</span> {t('common.cp')} ·{' '}
+            <span className="font-semibold text-orange-600">{totalSickSlots}</span> {t('common.cm')}
             </span>
           )}
           <button onClick={handleExportPDF} disabled={loading || visible.length === 0} className="btn-secondary text-sm flex items-center gap-1.5">
@@ -213,31 +207,31 @@ export default function RestDaysCalendar({ department, fetchToken }: { departmen
       <div className="flex flex-wrap items-center gap-4 mb-3 text-xs text-slate-500">
         <div className="flex items-center gap-1.5">
           <span className="w-4 h-4 rounded bg-slate-200 border border-slate-300 inline-block" />
-          Repos
+          {t('rd.legendRest')}
         </div>
         <div className="flex items-center gap-1.5">
           <span className="w-4 h-4 rounded bg-green-100 border border-green-300 inline-flex items-center justify-center">
-            <span className="text-[7px] font-bold text-green-700">CP</span>
+            <span className="text-[7px] font-bold text-green-700">{t('common.cp')}</span>
           </span>
-          Congés payés
+          {t('rd.legendCP')}
         </div>
         <div className="flex items-center gap-1.5">
           <span className="w-4 h-4 rounded bg-orange-100 border border-orange-300 inline-flex items-center justify-center">
-            <span className="text-[7px] font-bold text-orange-700">CM</span>
+            <span className="text-[7px] font-bold text-orange-700">{t('common.cm')}</span>
           </span>
-          Congé maladie
+          {t('rd.legendCM')}
         </div>
         <div className="flex items-center gap-1.5">
           <span className="w-4 h-4 rounded bg-white border border-slate-200 inline-block" />
-          Travail
+          {t('rd.legendWork')}
         </div>
         <div className="flex items-center gap-1.5">
           <span className="w-4 h-4 rounded bg-slate-50 border border-slate-200 inline-block" />
-          Week-end (colonne)
+          {t('rd.legendWeekend')}
         </div>
         <div className="flex items-center gap-1.5">
           <span className="w-4 h-4 rounded border-2 border-celadon-400 inline-block" />
-          Aujourd'hui
+          {t('rd.legendToday')}
         </div>
       </div>
 
@@ -250,7 +244,7 @@ export default function RestDaysCalendar({ department, fetchToken }: { departmen
               <tr className="bg-celadon-500 text-white">
                 {/* Employee name column */}
                 <th className="sticky left-0 z-20 bg-celadon-500 px-3 py-2 text-left text-xs font-medium w-36 min-w-36">
-                  Employé
+                  {t('common.employee')}
                 </th>
 
                 {days.map(({ num, dow, dateStr, isWeekend, isToday }) => (
@@ -278,16 +272,16 @@ export default function RestDaysCalendar({ department, fetchToken }: { departmen
 
                 {/* Summary columns */}
                 <th className="px-2 py-2 text-center text-xs font-medium text-green-600 w-12 whitespace-nowrap">
-                  CP
+                  {t('common.cp')}
                 </th>
                 <th className="px-2 py-2 text-center text-xs font-medium text-orange-500 w-12 whitespace-nowrap">
-                  CM
+                  {t('common.cm')}
                 </th>
                 <th className="px-2 py-2 text-center text-xs font-medium text-slate-400 w-14 whitespace-nowrap">
-                  Repos
+                  {t('rd.legendRest')}
                 </th>
                 <th className="px-2 py-2 text-center text-xs font-medium text-slate-400 w-14 whitespace-nowrap">
-                  Travail
+                  {t('rd.workCol')}
                 </th>
               </tr>
             </thead>
@@ -296,15 +290,15 @@ export default function RestDaysCalendar({ department, fetchToken }: { departmen
               {loading ? (
                 <tr>
                   <td colSpan={daysInMonth + 3} className="py-16 text-center text-slate-400 text-sm">
-                    Chargement...
+                    {t('common.loading')}
                   </td>
                 </tr>
               ) : visible.length === 0 ? (
                 <tr>
                   <td colSpan={daysInMonth + 3} className="py-16 text-center text-slate-400 text-sm">
                     {rows.length === 0
-                      ? <>Aucun employé. <a href="/manager/dashboard/employes" className="text-celadon-600 underline">Ajouter des employés</a></>
-                      : 'Aucun employé dans ce département.'}
+                      ? <>{t('wc.noEmployee')} <a href="/manager/dashboard/employes" className="text-celadon-600 underline">{t('wc.addEmployees')}</a></>
+                      : t('wc.noEmployeeInDept')}
                   </td>
                 </tr>
               ) : (
@@ -350,9 +344,9 @@ export default function RestDaysCalendar({ department, fetchToken }: { departmen
                           )}
                           style={dow === 5 ? { borderRight: 'none' } : dow === 6 ? { borderRight: '2px solid #cbd5e1' } : undefined}
                           title={isLeave
-                            ? `${row.employee.name} — congés payés`
+                            ? `${row.employee.name} — ${t('common.paidLeave')}`
                             : isRest
-                            ? `${row.employee.name} — repos`
+                            ? `${row.employee.name} — ${t('common.rest')}`
                             : `${row.employee.name} — ${day?.start_time?.slice(0, 5)}–${day?.end_time?.slice(0, 5)}`}
                         >
                           {isLeave ? (
@@ -362,7 +356,7 @@ export default function RestDaysCalendar({ department, fetchToken }: { departmen
                               <span className={`text-[8px] font-bold ${
                                 day?.leave_type === 'cm' ? 'text-orange-700' : 'text-green-700'
                               }`}>
-                                {day?.leave_type === 'cm' ? 'CM' : 'CP'}
+                                {day?.leave_type === 'cm' ? t('common.cm') : t('common.cp')}
                               </span>
                             </div>
                           ) : isRest ? (
@@ -427,7 +421,7 @@ export default function RestDaysCalendar({ department, fetchToken }: { departmen
               <tfoot>
                 <tr className="border-t-2 border-slate-200 bg-slate-50 sticky bottom-0">
                   <td className="sticky left-0 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-500">
-                    En repos
+                    {t('rd.onLeave')}
                   </td>
                   {days.map(({ num, dow, dateStr, isWeekend }) => {
                     const count = visible.filter(r => !r.days[dateStr] || r.days[dateStr].is_off).length;

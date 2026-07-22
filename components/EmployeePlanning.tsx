@@ -2,9 +2,8 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, getDay, startOfWeek, differenceInCalendarDays } from 'date-fns';
-import { fr } from 'date-fns/locale';
 import type { Employee, DaySchedule, LeaveType } from '@/types';
-import { DAYS_FR } from '@/types';
+import { useLanguage } from '@/lib/i18n/LanguageContext';
 import clsx from 'clsx';
 
 interface LeaveRequest {
@@ -18,17 +17,11 @@ interface LeaveRequest {
   created_at: string;
 }
 
-const STATUS_LABEL = { pending: 'En attente', approved: 'Approuvé', rejected: 'Refusé' };
 const STATUS_CLS = {
   pending:  'bg-amber-100 text-amber-700',
   approved: 'bg-green-100 text-green-700',
   rejected: 'bg-red-100 text-red-700',
 };
-
-const MONTHS_FR = [
-  'Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin',
-  'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre',
-];
 
 interface PlanningData {
   employee: Employee;
@@ -39,6 +32,8 @@ interface PlanningData {
 }
 
 export default function EmployeePlanning({ token, embedded = false }: { token: string; embedded?: boolean }) {
+  const { t, dateLocale, daysShort: DAYS_FR, months: MONTHS_FR } = useLanguage();
+  const STATUS_LABEL = { pending: t('ep.pending'), approved: t('ep.approved'), rejected: t('ep.rejected') };
   const now = new Date();
   const [year, setYear] = useState(now.getFullYear());
   const [month, setMonth] = useState(now.getMonth() + 1);
@@ -66,7 +61,7 @@ export default function EmployeePlanning({ token, embedded = false }: { token: s
     const file = e.target.files?.[0];
     if (!file) { setCertData(null); setCertName(null); return; }
     if (file.size > 3 * 1024 * 1024) {
-      setCertError('Fichier trop grand (max 3 Mo). Compressez la photo ou réduisez la qualité.');
+      setCertError(t('ep.fileTooLarge'));
       e.target.value = '';
       return;
     }
@@ -119,11 +114,11 @@ export default function EmployeePlanning({ token, embedded = false }: { token: s
     setLoading(true);
     fetch(`/api/employee/${token}?year=${year}&month=${month}`)
       .then(async (res) => {
-        if (!res.ok) { setError('Lien invalide ou expiré.'); setLoading(false); return; }
+        if (!res.ok) { setError(t('ed.expiredOrMissing')); setLoading(false); return; }
         setData(await res.json());
         setLoading(false);
       })
-      .catch(() => { setError('Erreur de connexion.'); setLoading(false); });
+      .catch(() => { setError(t('ed.connectionError')); setLoading(false); });
   }, [token, year, month]);
 
   useEffect(() => { loadRequests(); }, [loadRequests]);
@@ -131,8 +126,8 @@ export default function EmployeePlanning({ token, embedded = false }: { token: s
 
   async function handleSubmitRequest() {
     setReqError('');
-    if (!reqStart || !reqEnd) { setReqError('Veuillez renseigner les dates.'); return; }
-    if (reqStart > reqEnd) { setReqError('La date de début doit être avant la date de fin.'); return; }
+    if (!reqStart || !reqEnd) { setReqError(t('ep.fillDates')); return; }
+    if (reqStart > reqEnd) { setReqError(t('ep.startBeforeEnd')); return; }
     setReqSaving(true);
     const res = await fetch(`/api/employee/${token}/leave-requests`, {
       method: 'POST',
@@ -156,7 +151,7 @@ export default function EmployeePlanning({ token, embedded = false }: { token: s
       setTimeout(() => setReqSuccess(false), 4000);
     } else {
       const d = await res.json();
-      setReqError(d.error || 'Erreur lors de la soumission.');
+      setReqError(d.error || t('ep.errorSubmitting'));
     }
   }
 
@@ -172,7 +167,7 @@ export default function EmployeePlanning({ token, embedded = false }: { token: s
   if (loading) {
     return (
       <div className={embedded ? 'py-16 text-center text-slate-400 text-sm' : 'min-h-screen bg-slate-50 flex items-center justify-center'}>
-        <div className="text-slate-400 text-sm">Chargement...</div>
+        <div className="text-slate-400 text-sm">{t('common.loading')}</div>
       </div>
     );
   }
@@ -182,8 +177,8 @@ export default function EmployeePlanning({ token, embedded = false }: { token: s
     return (
       <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
         <div className="card p-6 text-center max-w-sm">
-          <div className="text-red-500 text-lg mb-2">Lien invalide</div>
-          <p className="text-slate-500 text-sm">{error || "Ce lien de planning n'existe pas."}</p>
+          <div className="text-red-500 text-lg mb-2">{t('ed.invalidLink')}</div>
+          <p className="text-slate-500 text-sm">{error || t('ed.expiredOrMissing')}</p>
         </div>
       </div>
     );
@@ -236,18 +231,18 @@ export default function EmployeePlanning({ token, embedded = false }: { token: s
         {/* ── Timeclock card ── */}
         <div className="card p-4">
           <div className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-3">
-            Pointage — {format(now, 'd MMMM yyyy', { locale: fr })}
+            {t('ep.clockIn', { date: format(now, 'd MMMM yyyy', { locale: dateLocale }) })}
           </div>
 
           {/* ── Matin ── */}
           <div className="mb-2">
-            <div className="text-[10px] font-semibold text-slate-400 uppercase tracking-wide mb-1.5">Matin</div>
+            <div className="text-[10px] font-semibold text-slate-400 uppercase tracking-wide mb-1.5">{t('ep.morning')}</div>
             <div className="grid grid-cols-2 gap-3">
               {/* Arrivée matin */}
               <div className="text-center">
                 {tcArrival ? (
                   <div className="rounded-lg bg-green-50 border border-green-200 px-3 py-2.5">
-                    <div className="text-[10px] text-green-600 font-medium uppercase">Arrivée</div>
+                    <div className="text-[10px] text-green-600 font-medium uppercase">{t('tc.arrival')}</div>
                     <div className="text-xl font-bold text-green-700 mt-0.5">{tcArrival}</div>
                   </div>
                 ) : (
@@ -256,7 +251,7 @@ export default function EmployeePlanning({ token, embedded = false }: { token: s
                     disabled={tcLoading}
                     className="w-full rounded-lg bg-celadon-500 hover:bg-celadon-700 text-white px-3 py-3 text-sm font-semibold transition-colors disabled:opacity-50"
                   >
-                    {tcLoading ? '...' : 'Arrivée'}
+                    {tcLoading ? '...' : t('tc.arrival')}
                   </button>
                 )}
               </div>
@@ -264,7 +259,7 @@ export default function EmployeePlanning({ token, embedded = false }: { token: s
               <div className="text-center">
                 {tcDeparture ? (
                   <div className="rounded-lg bg-amber-50 border border-amber-200 px-3 py-2.5">
-                    <div className="text-[10px] text-amber-600 font-medium uppercase">Début pause déj.</div>
+                    <div className="text-[10px] text-amber-600 font-medium uppercase">{t('tc.lunchStart')}</div>
                     <div className="text-xl font-bold text-amber-700 mt-0.5">{tcDeparture}</div>
                   </div>
                 ) : (
@@ -273,7 +268,7 @@ export default function EmployeePlanning({ token, embedded = false }: { token: s
                     disabled={tcLoading || !tcArrival}
                     className="w-full rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-700 px-3 py-3 text-sm font-semibold transition-colors disabled:opacity-50"
                   >
-                    {tcLoading ? '...' : 'Début pause déj.'}
+                    {tcLoading ? '...' : t('tc.lunchStart')}
                   </button>
                 )}
               </div>
@@ -283,13 +278,13 @@ export default function EmployeePlanning({ token, embedded = false }: { token: s
           {/* ── Après-midi (visible dès que departure est pointé) ── */}
           {(tcDeparture || tcArrival2 || tcDeparture2) && (
             <div className="mt-3 pt-3 border-t border-slate-100">
-              <div className="text-[10px] font-semibold text-slate-400 uppercase tracking-wide mb-1.5">Après-midi</div>
+              <div className="text-[10px] font-semibold text-slate-400 uppercase tracking-wide mb-1.5">{t('ep.afternoon')}</div>
               <div className="grid grid-cols-2 gap-3">
                 {/* Retour déjeuner */}
                 <div className="text-center">
                   {tcArrival2 ? (
                     <div className="rounded-lg bg-blue-50 border border-blue-200 px-3 py-2.5">
-                      <div className="text-[10px] text-blue-600 font-medium uppercase">Retour</div>
+                      <div className="text-[10px] text-blue-600 font-medium uppercase">{t('ep.return')}</div>
                       <div className="text-xl font-bold text-blue-700 mt-0.5">{tcArrival2}</div>
                     </div>
                   ) : (
@@ -298,7 +293,7 @@ export default function EmployeePlanning({ token, embedded = false }: { token: s
                       disabled={tcLoading}
                       className="w-full rounded-lg bg-celadon-500 hover:bg-celadon-700 text-white px-3 py-3 text-sm font-semibold transition-colors disabled:opacity-50"
                     >
-                      {tcLoading ? '...' : 'Retour déj.'}
+                      {tcLoading ? '...' : t('ep.returnLunch')}
                     </button>
                   )}
                 </div>
@@ -306,7 +301,7 @@ export default function EmployeePlanning({ token, embedded = false }: { token: s
                 <div className="text-center">
                   {tcDeparture2 ? (
                     <div className="rounded-lg bg-slate-50 border border-slate-200 px-3 py-2.5">
-                      <div className="text-[10px] text-slate-500 font-medium uppercase">Départ soir</div>
+                      <div className="text-[10px] text-slate-500 font-medium uppercase">{t('ep.eveningDeparture')}</div>
                       <div className="text-xl font-bold text-slate-700 mt-0.5">{tcDeparture2}</div>
                     </div>
                   ) : (
@@ -315,7 +310,7 @@ export default function EmployeePlanning({ token, embedded = false }: { token: s
                       disabled={tcLoading || !tcArrival2}
                       className="w-full rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-700 px-3 py-3 text-sm font-semibold transition-colors disabled:opacity-50"
                     >
-                      {tcLoading ? '...' : 'Départ soir'}
+                      {tcLoading ? '...' : t('ep.eveningDeparture')}
                     </button>
                   )}
                 </div>
@@ -330,7 +325,7 @@ export default function EmployeePlanning({ token, embedded = false }: { token: s
             <div className="text-2xl font-bold text-slate-900">
               {thisWeekHours % 1 === 0 ? `${thisWeekHours}h` : `${thisWeekHours.toFixed(1)}h`}
             </div>
-            <div className="text-xs text-slate-500 mt-0.5">Cette semaine</div>
+            <div className="text-xs text-slate-500 mt-0.5">{t('ep.thisWeek')}</div>
           </div>
           <div className="card p-3 text-center">
             <div className="text-2xl font-bold text-slate-900">
@@ -427,7 +422,7 @@ export default function EmployeePlanning({ token, embedded = false }: { token: s
         {/* This month detail list */}
         <div className="card divide-y divide-slate-100">
           <div className="px-4 py-2 text-xs font-semibold text-slate-500 uppercase tracking-wide bg-slate-50">
-            Détail du mois
+            {t('ep.monthDetail')}
           </div>
           {days
             .filter((date) => {
@@ -445,17 +440,17 @@ export default function EmployeePlanning({ token, embedded = false }: { token: s
                 <div key={dateStr} className="flex items-center px-4 py-2.5 gap-3">
                   <div className="w-16 flex-shrink-0">
                     <div className="text-sm font-medium text-slate-800 capitalize">
-                      {format(date, 'EEE', { locale: fr })}
+                      {format(date, 'EEE', { locale: dateLocale })}
                     </div>
                     <div className="text-xs text-slate-400">
-                      {format(date, 'd MMM', { locale: fr })}
+                      {format(date, 'd MMM', { locale: dateLocale })}
                     </div>
                   </div>
                   {day?.is_leave ? (
                     <div className={`flex-1 rounded-lg px-3 py-1.5 text-sm font-medium ${
                       day.leave_type === 'cm' ? 'bg-orange-100 text-orange-800' : 'bg-green-100 text-green-800'
                     }`}>
-                      {day.leave_type === 'cm' ? 'Congé maladie' : 'Congés payés'}
+                      {day.leave_type === 'cm' ? t('common.sickLeave') : t('common.paidLeave')}
                     </div>
                   ) : (
                     <div
@@ -486,7 +481,7 @@ export default function EmployeePlanning({ token, embedded = false }: { token: s
 
         {reqSuccess && (
           <div className="card px-4 py-3 bg-green-50 border border-green-200 text-green-700 text-sm font-medium">
-            Demande envoyée, en attente de validation.
+            {t('ep.requestSent')}
           </div>
         )}
 
@@ -499,7 +494,7 @@ export default function EmployeePlanning({ token, embedded = false }: { token: s
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
             </svg>
-            Faire une demande de congé
+            {t('ep.requestLeave')}
           </button>
         )}
 
@@ -507,7 +502,7 @@ export default function EmployeePlanning({ token, embedded = false }: { token: s
         {showRequestForm && (
           <div className="card p-4 space-y-3">
             <div className="flex items-center justify-between">
-              <h3 className="text-sm font-semibold text-slate-800">Nouvelle demande de congé</h3>
+              <h3 className="text-sm font-semibold text-slate-800">{t('ep.newRequest')}</h3>
               <button onClick={() => setShowRequestForm(false)} className="text-slate-400 hover:text-slate-600">
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -517,18 +512,18 @@ export default function EmployeePlanning({ token, embedded = false }: { token: s
 
             {/* Type */}
             <div className="flex gap-2">
-              {(['cp', 'cm'] as LeaveType[]).map(t => (
+              {(['cp', 'cm'] as LeaveType[]).map(lt => (
                 <button
-                  key={t}
-                  onClick={() => { setReqType(t); if (t === 'cp') clearCert(); }}
+                  key={lt}
+                  onClick={() => { setReqType(lt); if (lt === 'cp') clearCert(); }}
                   className={clsx(
                     'flex-1 py-2 rounded-lg text-xs font-medium border transition-colors',
-                    reqType === t
-                      ? t === 'cp' ? 'bg-green-600 text-white border-green-600' : 'bg-orange-500 text-white border-orange-500'
+                    reqType === lt
+                      ? lt === 'cp' ? 'bg-green-600 text-white border-green-600' : 'bg-orange-500 text-white border-orange-500'
                       : 'bg-white text-slate-600 border-slate-200'
                   )}
                 >
-                  {t === 'cp' ? 'Congés payés' : 'Congé maladie'}
+                  {lt === 'cp' ? t('common.paidLeave') : t('common.sickLeave')}
                 </button>
               ))}
             </div>
@@ -536,18 +531,18 @@ export default function EmployeePlanning({ token, embedded = false }: { token: s
             {/* Dates */}
             <div className="grid grid-cols-2 gap-2">
               <div>
-                <label className="block text-xs text-slate-500 mb-1">Du</label>
+                <label className="block text-xs text-slate-500 mb-1">{t('ep.from')}</label>
                 <input type="date" value={reqStart} onChange={e => setReqStart(e.target.value)} className="input-field text-sm" />
               </div>
               <div>
-                <label className="block text-xs text-slate-500 mb-1">Au</label>
+                <label className="block text-xs text-slate-500 mb-1">{t('ep.to')}</label>
                 <input type="date" value={reqEnd} min={reqStart || undefined} onChange={e => setReqEnd(e.target.value)} className="input-field text-sm" />
               </div>
             </div>
 
             {reqStart && reqEnd && reqStart <= reqEnd && (
               <p className="text-xs text-slate-500">
-                {differenceInCalendarDays(new Date(reqEnd + 'T00:00:00'), new Date(reqStart + 'T00:00:00')) + 1} jour(s)
+                {differenceInCalendarDays(new Date(reqEnd + 'T00:00:00'), new Date(reqStart + 'T00:00:00')) + 1} {t('ep.days')}
               </p>
             )}
 
@@ -555,13 +550,13 @@ export default function EmployeePlanning({ token, embedded = false }: { token: s
             {reqType === 'cm' && (
               <div>
                 <label className="block text-xs text-slate-500 mb-1">
-                  Certificat médical
-                  <span className="ml-1 text-slate-400">(optionnel · jpg, png, pdf · max 3 Mo)</span>
+                  {t('ep.medicalCertificate')}
+                  <span className="ml-1 text-slate-400">{t('ep.certificateHint')}</span>
                 </label>
                 {certData ? (
                   <div className="flex items-center gap-3 p-3 bg-orange-50 border border-orange-200 rounded-lg">
                     {certData.startsWith('data:image') ? (
-                      <img src={certData} alt="Certificat" className="w-14 h-14 object-cover rounded-md flex-shrink-0" />
+                      <img src={certData} alt={t('ep.certificate')} className="w-14 h-14 object-cover rounded-md flex-shrink-0" />
                     ) : (
                       <div className="w-14 h-14 flex items-center justify-center bg-orange-100 rounded-md flex-shrink-0">
                         <svg className="w-6 h-6 text-orange-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -572,9 +567,9 @@ export default function EmployeePlanning({ token, embedded = false }: { token: s
                     )}
                     <div className="flex-1 min-w-0">
                       <p className="text-xs font-medium text-slate-700 truncate">{certName}</p>
-                      <p className="text-[10px] text-orange-600 mt-0.5">Certificat ajouté</p>
+                      <p className="text-[10px] text-orange-600 mt-0.5">{t('ep.certificateAdded')}</p>
                     </div>
-                    <button onClick={clearCert} className="text-slate-400 hover:text-red-500 p-1 flex-shrink-0" title="Supprimer">
+                    <button onClick={clearCert} className="text-slate-400 hover:text-red-500 p-1 flex-shrink-0" title={t('common.delete')}>
                       <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
                       </svg>
@@ -587,7 +582,7 @@ export default function EmployeePlanning({ token, embedded = false }: { token: s
                         d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
                     </svg>
-                    <span className="text-sm text-slate-500">Photo ou fichier</span>
+                    <span className="text-sm text-slate-500">{t('ep.photoOrFile')}</span>
                     <input
                       type="file"
                       className="hidden"
@@ -602,20 +597,20 @@ export default function EmployeePlanning({ token, embedded = false }: { token: s
 
             {/* Comment */}
             <div>
-              <label className="block text-xs text-slate-500 mb-1">Commentaire (optionnel)</label>
+              <label className="block text-xs text-slate-500 mb-1">{t('ep.comment')}</label>
               <input
                 type="text"
                 value={reqComment}
                 onChange={e => setReqComment(e.target.value)}
                 className="input-field text-sm"
-                placeholder="Motif, précisions..."
+                placeholder={t('ep.commentPlaceholder')}
               />
             </div>
 
             {reqError && <p className="text-xs text-red-500">{reqError}</p>}
 
             <button onClick={handleSubmitRequest} disabled={reqSaving} className="btn-primary w-full text-sm">
-              {reqSaving ? 'Envoi...' : 'Envoyer la demande'}
+              {reqSaving ? t('ep.sending') : t('ep.send')}
             </button>
           </div>
         )}
@@ -624,7 +619,7 @@ export default function EmployeePlanning({ token, embedded = false }: { token: s
         {requests.length > 0 && (
           <div className="card overflow-hidden">
             <div className="px-4 py-2 bg-slate-50 border-b border-slate-100 text-xs font-semibold text-slate-500 uppercase tracking-wide">
-              Mes demandes
+              {t('ep.myRequests')}
             </div>
             <div className="divide-y divide-slate-100">
               {requests.map(req => (
@@ -638,15 +633,15 @@ export default function EmployeePlanning({ token, embedded = false }: { token: s
                           {req.leave_type.toUpperCase()}
                         </span>
                         <span className="text-sm text-slate-700">
-                          {format(new Date(req.start_date + 'T00:00:00'), 'd MMM', { locale: fr })} →{' '}
-                          {format(new Date(req.end_date + 'T00:00:00'), 'd MMM yyyy', { locale: fr })}
+                          {format(new Date(req.start_date + 'T00:00:00'), 'd MMM', { locale: dateLocale })} →{' '}
+                          {format(new Date(req.end_date + 'T00:00:00'), 'd MMM yyyy', { locale: dateLocale })}
                         </span>
                       </div>
                       {req.comment && (
                         <p className="text-xs text-slate-400 mt-0.5 italic">"{req.comment}"</p>
                       )}
                       {req.rejection_reason && (
-                        <p className="text-xs text-red-500 mt-0.5">Motif : {req.rejection_reason}</p>
+                        <p className="text-xs text-red-500 mt-0.5">{t('ep.reason', { reason: req.rejection_reason })}</p>
                       )}
                     </div>
                     <span className={clsx('text-[10px] font-semibold px-2 py-0.5 rounded-full flex-shrink-0', STATUS_CLS[req.status])}>

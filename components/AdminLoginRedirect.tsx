@@ -2,9 +2,11 @@
 
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
+import { useLanguage } from '@/lib/i18n/LanguageContext';
 
 export default function AdminLoginRedirect({ token }: { token: string }) {
   const router = useRouter();
+  const { t } = useLanguage();
 
   useEffect(() => {
     fetch(`/api/employee/${token}/admin-login`, { method: 'POST' })
@@ -17,7 +19,7 @@ export default function AdminLoginRedirect({ token }: { token: string }) {
     <div className="min-h-screen bg-slate-900 flex items-center justify-center">
       <div className="text-center">
         <div className="w-8 h-8 border-2 border-celadon-300 border-t-transparent rounded-full animate-spin mx-auto mb-3" />
-        <p className="text-slate-300 text-sm">Connexion en cours...</p>
+        <p className="text-slate-300 text-sm">{t('login.connectingInProgress')}</p>
       </div>
     </div>
   );
