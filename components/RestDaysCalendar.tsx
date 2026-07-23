@@ -53,7 +53,7 @@ function saturate(hex: string, boost = 0.2): string {
   return `#${hex2(nr)}${hex2(ng)}${hex2(nb)}`;
 }
 
-export default function RestDaysCalendar({ department, fetchToken }: { department?: string; fetchToken?: string }) {
+export default function RestDaysCalendar({ fetchToken }: { fetchToken?: string }) {
   const { t, months, daysLetter: DAY_LETTERS, language } = useLanguage();
   const MONTHS_FR = months;
   const now = new Date();
@@ -85,9 +85,7 @@ export default function RestDaysCalendar({ department, fetchToken }: { departmen
     setMonth(now.getMonth() + 1);
   }
 
-  const visible = department
-    ? rows.filter(r => r.employee.department === department)
-    : rows;
+  const visible = rows;
 
   const daysInMonth = getDaysInMonth(new Date(year, month - 1));
   const todayStr = format(now, 'yyyy-MM-dd');
@@ -160,7 +158,7 @@ export default function RestDaysCalendar({ department, fetchToken }: { departmen
 
     openPrintWindow(
       t('rd.pdfTitle', { month: MONTHS_FR[month - 1], year }),
-      department || t('wc.allDepartments'),
+      '',
       html,
       true,
       false,
@@ -299,9 +297,7 @@ export default function RestDaysCalendar({ department, fetchToken }: { departmen
               ) : visible.length === 0 ? (
                 <tr>
                   <td colSpan={daysInMonth + 3} className="py-16 text-center text-slate-400 text-sm">
-                    {rows.length === 0
-                      ? <>{t('wc.noEmployee')} <a href="/manager/dashboard/employes" className="text-celadon-600 underline">{t('wc.addEmployees')}</a></>
-                      : t('wc.noEmployeeInDept')}
+                    {t('wc.noEmployee')} <a href="/manager/dashboard/employes" className="text-celadon-600 underline">{t('wc.addEmployees')}</a>
                   </td>
                 </tr>
               ) : (

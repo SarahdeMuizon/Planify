@@ -130,7 +130,7 @@ function getCurrentSlotIdx(): number | null {
 }
 
 // ── Component ─────────────────────────────────────────────────────────────
-export default function DayTimeline({ department, fetchToken }: { department?: string; fetchToken?: string }) {
+export default function DayTimeline({ fetchToken }: { fetchToken?: string }) {
   const { t, dateLocale, language } = useLanguage();
   const [selectedDate, setSelectedDate] = useState<Date>(() => new Date());
   const [showPicker, setShowPicker] = useState(false);
@@ -184,7 +184,6 @@ export default function DayTimeline({ department, fetchToken }: { department?: s
   }
 
   const entries = schedules
-    .filter(row => !department || row.employee.department === department)
     .map(row => {
       const today = row.days[dateStr] ?? null;
       const prev  = getPrevShift(row.employee.id);
@@ -271,7 +270,7 @@ export default function DayTimeline({ department, fetchToken }: { department?: s
     const dateLabel = format(selectedDate, 'EEEE d MMMM yyyy', { locale: dateLocale });
     openPrintWindow(
       t('dt.pdfTitle', { date: dateLabel.charAt(0).toUpperCase() + dateLabel.slice(1) }),
-      department || t('wc.allDepartments'),
+      '',
       html,
       false,  // portrait
       true,   // compact : tient sur une seule page A4 portrait / smartphone

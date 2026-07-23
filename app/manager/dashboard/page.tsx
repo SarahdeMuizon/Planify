@@ -16,13 +16,7 @@ type View = 'week' | 'day' | 'rest' | 'leaves' | 'requests' | 'timeclock' | 'pla
 
 export default function DashboardPage() {
   const { t } = useLanguage();
-  const DEPT_TABS = [
-    { value: '', label: t('common.all'), color: 'slate' },
-    { value: 'Gestion Clientèle', label: t('common.clientele'), color: 'celadon' },
-    { value: 'Gestion Hôtel', label: t('common.hotel'), color: 'purple' },
-  ] as const;
   const [view, setView] = useState<View>('week');
-  const [department, setDepartment] = useState<string>('');
   const [pendingCount, setPendingCount] = useState(0);
   const [employeeToken, setEmployeeToken] = useState<string | null>(null);
 
@@ -35,8 +29,6 @@ export default function DashboardPage() {
       if (me.employeeToken) setEmployeeToken(me.employeeToken);
     }).catch(() => {});
   }, [view]);
-
-  const showDeptBar = view !== 'leaves' && view !== 'requests' && view !== 'timeclock' && view !== 'planning' && view !== 'myplan';
 
   return (
     <div>
@@ -102,36 +94,9 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      {/* ── Department filter bar ─────────────────────────────────────────── */}
-      {showDeptBar && (
-        <div className="bg-slate-50 border-b border-slate-200 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          <div className="flex items-center gap-2 min-w-max px-4 py-2">
-            <span className="text-xs text-slate-400 font-medium mr-1 flex-shrink-0">{t('common.department')} :</span>
-            {DEPT_TABS.map((tab) => (
-              <button
-                key={tab.value}
-                onClick={() => setDepartment(tab.value)}
-                className={clsx(
-                  'px-3 py-1.5 rounded-full text-sm font-medium transition-colors border flex-shrink-0',
-                  department === tab.value
-                    ? tab.color === 'celadon'
-                      ? 'bg-celadon-500 text-white border-celadon-500'
-                      : tab.color === 'purple'
-                      ? 'bg-purple-600 text-white border-purple-600'
-                      : 'bg-slate-700 text-white border-slate-700'
-                    : 'bg-white text-slate-600 border-slate-200 hover:border-slate-300 hover:bg-white'
-                )}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {view === 'week'     && <WeekCalendar department={department || undefined} />}
-      {view === 'day'      && <DayTimeline department={department || undefined} />}
-      {view === 'rest'     && <RestDaysCalendar department={department || undefined} />}
+      {view === 'week'     && <WeekCalendar />}
+      {view === 'day'      && <DayTimeline />}
+      {view === 'rest'     && <RestDaysCalendar />}
       {view === 'leaves'   && <PaidLeaveManager />}
       {view === 'requests' && <LeaveRequestsManager />}
       {view === 'timeclock'  && <TimeclockManager />}

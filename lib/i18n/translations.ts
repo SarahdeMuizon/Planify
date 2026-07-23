@@ -48,8 +48,6 @@ export const translations: Record<Language, Dict> = {
     'common.today': "Aujourd'hui",
     'common.total': 'Total',
     'common.employee': 'Employé',
-    'common.all': 'Tous',
-    'common.department': 'Département',
     'common.optional': 'optionnel',
     'common.error': 'Une erreur est survenue.',
     'common.name': 'Nom',
@@ -59,8 +57,6 @@ export const translations: Record<Language, Dict> = {
     'common.sickLeave': 'Congé maladie',
     'common.cp': 'CP',
     'common.cm': 'CM',
-    'common.hotel': 'Hôtel',
-    'common.clientele': 'Clientèle',
 
     // Login
     'login.title': 'Planify',
@@ -210,9 +206,7 @@ export const translations: Record<Language, Dict> = {
     'wc.statsMonth': 'Stats du mois',
     'wc.noEmployee': 'Aucun employé.',
     'wc.addEmployees': 'Ajouter des employés',
-    'wc.noEmployeeInDept': 'Aucun employé dans ce département.',
     'wc.clickToEdit': 'Cliquer sur une case pour modifier',
-    'wc.allDepartments': 'Tous les départements',
 
     // Day timeline
     'dt.presentNow': 'présent{plural} maintenant',
@@ -341,8 +335,6 @@ export const translations: Record<Language, Dict> = {
     'common.today': 'Today',
     'common.total': 'Total',
     'common.employee': 'Employee',
-    'common.all': 'All',
-    'common.department': 'Department',
     'common.optional': 'optional',
     'common.error': 'An error occurred.',
     'common.name': 'Name',
@@ -352,8 +344,6 @@ export const translations: Record<Language, Dict> = {
     'common.sickLeave': 'Sick leave',
     'common.cp': 'PL',
     'common.cm': 'SL',
-    'common.hotel': 'Hotel',
-    'common.clientele': 'Guest services',
 
     // Login
     'login.title': 'Planify',
@@ -503,9 +493,7 @@ export const translations: Record<Language, Dict> = {
     'wc.statsMonth': 'Monthly stats',
     'wc.noEmployee': 'No employees.',
     'wc.addEmployees': 'Add employees',
-    'wc.noEmployeeInDept': 'No employees in this department.',
     'wc.clickToEdit': 'Click a cell to edit',
-    'wc.allDepartments': 'All departments',
 
     // Day timeline
     'dt.presentNow': 'present now',
@@ -634,8 +622,6 @@ export const translations: Record<Language, Dict> = {
     'common.today': 'Hoy',
     'common.total': 'Total',
     'common.employee': 'Empleado',
-    'common.all': 'Todos',
-    'common.department': 'Departamento',
     'common.optional': 'opcional',
     'common.error': 'Se produjo un error.',
     'common.name': 'Nombre',
@@ -645,8 +631,6 @@ export const translations: Record<Language, Dict> = {
     'common.sickLeave': 'Baja por enfermedad',
     'common.cp': 'VP',
     'common.cm': 'BE',
-    'common.hotel': 'Hotel',
-    'common.clientele': 'Atención al cliente',
 
     // Login
     'login.title': 'Planify',
@@ -796,9 +780,7 @@ export const translations: Record<Language, Dict> = {
     'wc.statsMonth': 'Estadísticas del mes',
     'wc.noEmployee': 'Ningún empleado.',
     'wc.addEmployees': 'Añadir empleados',
-    'wc.noEmployeeInDept': 'Ningún empleado en este departamento.',
     'wc.clickToEdit': 'Haz clic en una celda para editar',
-    'wc.allDepartments': 'Todos los departamentos',
 
     // Day timeline
     'dt.presentNow': 'presentes ahora',

@@ -20,7 +20,7 @@ export async function POST(req: NextRequest) {
   const session = await getManagerSession();
   if (!session) return NextResponse.json({ error: 'Non autorisé' }, { status: 401 });
 
-  const { name, color, department, role, contract_start, contract_end } = await req.json();
+  const { name, color, role, contract_start, contract_end } = await req.json();
   if (!name?.trim()) return NextResponse.json({ error: 'Nom requis' }, { status: 400 });
 
   const db = await getDb();
@@ -32,12 +32,11 @@ export async function POST(req: NextRequest) {
   });
   const count = Number(countRes.rows[0].c);
   const defaultColor = color || EMPLOYEE_COLORS[count % EMPLOYEE_COLORS.length];
-  const dept = department || 'Gestion Clientèle';
   const empRole = role === 'admin' ? 'admin' : 'employee';
 
   const result = await db.execute({
-    sql: 'INSERT INTO employees (name, color, department, role, contract_start, contract_end, access_token, hotel_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING *',
-    args: [name.trim(), defaultColor, dept, empRole, contract_start || null, contract_end || null, token, session.hotelId],
+    sql: 'INSERT INTO employees (name, color, role, contract_start, contract_end, access_token, hotel_id) VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING *',
+    args: [name.trim(), defaultColor, empRole, contract_start || null, contract_end || null, token, session.hotelId],
   });
 
   return NextResponse.json(result.rows[0], { status: 201 });

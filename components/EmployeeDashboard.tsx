@@ -15,14 +15,8 @@ type EmpView = 'week' | 'day' | 'rest' | 'myplan' | 'planning';
 
 export default function EmployeeDashboard({ token }: { token: string }) {
   const { t } = useLanguage();
-  const DEPT_TABS = [
-    { value: '', label: t('common.all') },
-    { value: 'Gestion Clientèle', label: t('common.clientele') },
-    { value: 'Gestion Hôtel', label: t('common.hotel') },
-  ] as const;
   const [view, setView] = useState<EmpView>('week');
   const [employee, setEmployee] = useState<Employee | null>(null);
-  const [department, setDepartment] = useState('');
   const [loadError, setLoadError] = useState(false);
 
   useEffect(() => {
@@ -46,8 +40,6 @@ export default function EmployeeDashboard({ token }: { token: string }) {
       </div>
     );
   }
-
-  const showDeptBar = view !== 'myplan' && view !== 'planning';
 
   return (
     <div className="min-h-screen flex flex-col bg-slate-50">
@@ -85,34 +77,11 @@ export default function EmployeeDashboard({ token }: { token: string }) {
         </div>
       </div>
 
-      {/* Department filter (for team views) */}
-      {showDeptBar && (
-        <div className="bg-slate-50 border-b border-slate-200 px-4 flex-shrink-0">
-          <div className="flex items-center gap-2 max-w-screen-xl mx-auto py-2">
-            <span className="text-xs text-slate-400 font-medium mr-1 hidden sm:block">{t('common.department')} :</span>
-            {DEPT_TABS.map(tab => (
-              <button
-                key={tab.value}
-                onClick={() => setDepartment(tab.value)}
-                className={clsx(
-                  'px-3 py-1.5 rounded-full text-xs font-medium transition-colors border',
-                  department === tab.value
-                    ? 'bg-slate-700 text-white border-slate-700'
-                    : 'bg-white text-slate-600 border-slate-200 hover:border-slate-300'
-                )}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
-
       {/* Content */}
       <div className="flex-1">
-        {view === 'week'      && <WeekCalendar    readOnly fetchToken={token} department={department || undefined} />}
-        {view === 'day'       && <DayTimeline              fetchToken={token} department={department || undefined} />}
-        {view === 'rest'      && <RestDaysCalendar         fetchToken={token} department={department || undefined} />}
+        {view === 'week'      && <WeekCalendar    readOnly fetchToken={token} />}
+        {view === 'day'       && <DayTimeline              fetchToken={token} />}
+        {view === 'rest'      && <RestDaysCalendar         fetchToken={token} />}
         {view === 'planning' && <ReceptionPlanning readOnly employeeToken={token} />}
         {view === 'myplan'    && <EmployeePlanning token={token} embedded />}
       </div>

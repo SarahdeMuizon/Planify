@@ -7,13 +7,13 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
   if (!session) return NextResponse.json({ error: 'Non autorisé' }, { status: 401 });
 
   const { id } = await params;
-  const { name, color, department, role, contract_start, contract_end } = await req.json();
+  const { name, color, role, contract_start, contract_end } = await req.json();
   const empRole = role === 'admin' ? 'admin' : 'employee';
   const db = await getDb();
 
   const result = await db.execute({
-    sql: 'UPDATE employees SET name = ?, color = ?, department = ?, role = ?, contract_start = ?, contract_end = ? WHERE id = ? AND hotel_id = ? RETURNING *',
-    args: [name, color, department || 'Gestion Clientèle', empRole, contract_start || null, contract_end || null, Number(id), session.hotelId],
+    sql: 'UPDATE employees SET name = ?, color = ?, role = ?, contract_start = ?, contract_end = ? WHERE id = ? AND hotel_id = ? RETURNING *',
+    args: [name, color, empRole, contract_start || null, contract_end || null, Number(id), session.hotelId],
   });
 
   if (result.rows.length === 0) return NextResponse.json({ error: 'Introuvable' }, { status: 404 });

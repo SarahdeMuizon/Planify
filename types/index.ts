@@ -4,7 +4,6 @@ export interface Employee {
   id: number;
   name: string;
   color: string;
-  department: string;
   role: EmployeeRole;
   contract_start: string | null;
   contract_end: string | null;
@@ -23,9 +22,6 @@ export interface TimeclockEntry {
   clocked_at: string;   // HH:MM
   created_at: string;
 }
-
-export const DEPARTMENTS = ['Gestion Clientèle', 'Gestion Hôtel'] as const;
-export type Department = (typeof DEPARTMENTS)[number];
 
 export interface ScheduleTemplate {
   id: number;
@@ -85,17 +81,18 @@ export interface MonthStats {
   weeklyBreakdown: Record<string, number>;
 }
 
+// Palette assortie au thème bleu marine → violet foncé de l'app (tons saturés, pas pastel)
 export const EMPLOYEE_COLORS = [
-  '#AEC6CF', // bleu poudré
-  '#C9B8D8', // lavande
-  '#F4C5A8', // pêche
-  '#B5C9B5', // sauge
-  '#F0C0C0', // rose poudré
-  '#B8D4E8', // bleu ciel
-  '#F0E5A8', // jaune paille
-  '#B8DDD0', // vert menthe
-  '#D4B8D4', // mauve poudré
-  '#C8D4A8', // vert olive doux
+  '#818CF8', // indigo
+  '#60A5FA', // bleu
+  '#38BDF8', // bleu ciel
+  '#22D3EE', // cyan
+  '#A78BFA', // violet
+  '#8B5CF6', // violet profond
+  '#C084FC', // mauve
+  '#E879F9', // fuchsia
+  '#F472B6', // rose vif
+  '#A5B4FC', // indigo clair
 ];
 
 export const DAYS_FR = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];

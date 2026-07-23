@@ -11,11 +11,9 @@ import { openPrintWindow } from '@/lib/print';
 import { isOvernightShift } from '@/lib/schedule';
 
 export default function WeekCalendar({
-  department,
   readOnly = false,
   fetchToken,
 }: {
-  department?: string;
   readOnly?: boolean;
   fetchToken?: string;
 }) {
@@ -63,9 +61,7 @@ export default function WeekCalendar({
 
   const weekLabel = `${format(weekStart, 'd MMM', { locale: dateLocale })} – ${format(addDays(weekStart, 6), 'd MMM yyyy', { locale: dateLocale })}`;
 
-  const visible = department
-    ? schedules.filter((s) => s.employee.department === department)
-    : schedules;
+  const visible = schedules;
 
   function handleExportPDF() {
     const todayStr = format(new Date(), 'yyyy-MM-dd');
@@ -114,7 +110,7 @@ export default function WeekCalendar({
 
     openPrintWindow(
       t('wc.pdfTitle', { week: weekLabel }),
-      department || t('wc.allDepartments'),
+      '',
       html,
       true,
       false,
@@ -284,11 +280,7 @@ export default function WeekCalendar({
               ) : visible.length === 0 ? (
                 <tr>
                   <td colSpan={9} className="py-12 text-center text-slate-500 text-sm">
-                    {schedules.length === 0 ? (
-                      <>{t('wc.noEmployee')}{' '}<a href="/manager/dashboard/employes" className="text-celadon-600 underline">{t('wc.addEmployees')}</a></>
-                    ) : (
-                      <>{t('wc.noEmployeeInDept')}</>
-                    )}
+                    {t('wc.noEmployee')}{' '}<a href="/manager/dashboard/employes" className="text-celadon-600 underline">{t('wc.addEmployees')}</a>
                   </td>
                 </tr>
               ) : (

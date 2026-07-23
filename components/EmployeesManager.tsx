@@ -2,7 +2,7 @@
 
 import { useState, useEffect, FormEvent } from 'react';
 import type { Employee, EmployeeRole } from '@/types';
-import { EMPLOYEE_COLORS, DEPARTMENTS } from '@/types';
+import { EMPLOYEE_COLORS } from '@/types';
 import TemplateEditor from './TemplateEditor';
 import { useLanguage } from '@/lib/i18n/LanguageContext';
 import clsx from 'clsx';
@@ -16,7 +16,6 @@ export default function EmployeesManager() {
   const [selectedEmployee, setSelectedEmployee] = useState<Employee | null>(null);
   const [name, setName] = useState('');
   const [color, setColor] = useState(EMPLOYEE_COLORS[0]);
-  const [department, setDepartment] = useState<string>(DEPARTMENTS[0]);
   const [role, setRole] = useState<EmployeeRole>('employee');
   const [contractStart, setContractStart] = useState('');
   const [contractEnd, setContractEnd] = useState('');
@@ -42,7 +41,6 @@ export default function EmployeesManager() {
     setEditingEmployee(null);
     setName('');
     setColor(EMPLOYEE_COLORS[employees.length % EMPLOYEE_COLORS.length]);
-    setDepartment(DEPARTMENTS[0]);
     setRole('employee');
     setContractStart('');
     setContractEnd('');
@@ -53,7 +51,6 @@ export default function EmployeesManager() {
     setEditingEmployee(emp);
     setName(emp.name);
     setColor(emp.color);
-    setDepartment(emp.department || DEPARTMENTS[0]);
     setRole((emp.role || 'employee') as EmployeeRole);
     setContractStart(emp.contract_start || '');
     setContractEnd(emp.contract_end || '');
@@ -64,7 +61,7 @@ export default function EmployeesManager() {
     e.preventDefault();
     setSaving(true);
 
-    const payload = { name, color, department, role, contract_start: contractStart || null, contract_end: contractEnd || null };
+    const payload = { name, color, role, contract_start: contractStart || null, contract_end: contractEnd || null };
     if (editingEmployee) {
       await fetch(`/api/employes/${editingEmployee.id}`, {
         method: 'PUT',
@@ -149,14 +146,6 @@ export default function EmployeesManager() {
                 <div className="flex-1 min-w-0">
                   <div className="font-medium text-slate-800 text-sm">{emp.name}</div>
                   <div className="flex items-center gap-1.5 mt-0.5">
-                    <span className={clsx(
-                      'text-[10px] font-medium px-1.5 py-0.5 rounded-full',
-                      emp.department === 'Gestion Hôtel'
-                        ? 'bg-purple-100 text-purple-700'
-                        : 'bg-celadon-100 text-celadon-700'
-                    )}>
-                      {emp.department === 'Gestion Hôtel' ? t('common.hotel') : t('common.clientele')}
-                    </span>
                     {emp.role === 'admin' && (
                       <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-700">Admin</span>
                     )}
@@ -249,29 +238,6 @@ export default function EmployeesManager() {
                   required
                   autoFocus
                 />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">{t('common.department')}</label>
-                <div className="flex gap-2">
-                  {DEPARTMENTS.map((d) => (
-                    <button
-                      key={d}
-                      type="button"
-                      onClick={() => setDepartment(d)}
-                      className={clsx(
-                        'flex-1 py-2 px-3 rounded-lg text-sm font-medium border transition-colors',
-                        department === d
-                          ? d === 'Gestion Hôtel'
-                            ? 'bg-purple-600 text-white border-purple-600'
-                            : 'bg-celadon-500 text-white border-celadon-500'
-                          : 'bg-white text-slate-600 border-slate-200 hover:border-slate-300'
-                      )}
-                    >
-                      {d === 'Gestion Hôtel' ? t('common.hotel') : t('common.clientele')}
-                    </button>
-                  ))}
-                </div>
               </div>
 
               <div>
