@@ -18,6 +18,9 @@ export default function DashboardNav({ mobile = false }: { mobile?: boolean }) {
       <Link href="/manager/dashboard/employes" className={linkCls}>
         {t('nav.employees')}
       </Link>
+      <Link href="/manager/dashboard/team" className={linkCls}>
+        {t('nav.team')}
+      </Link>
     </nav>
   );
 }

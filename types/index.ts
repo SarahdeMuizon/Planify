@@ -10,6 +10,7 @@ export interface Employee {
   contract_end: string | null;
   access_token: string;
   created_at: string;
+  hotel_id: number;
 }
 
 export type TimeclockType = 'arrival' | 'departure' | 'arrival2' | 'departure2';

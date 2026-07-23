@@ -65,15 +65,45 @@ export const translations: Record<Language, Dict> = {
     // Login
     'login.title': 'Planify',
     'login.subtitle': 'Accès administration',
+    'login.email': 'Email',
     'login.password': 'Mot de passe',
     'login.wrongPassword': 'Mot de passe incorrect',
     'login.connecting': 'Connexion...',
     'login.connect': 'Se connecter',
     'login.connectingInProgress': 'Connexion en cours...',
+    'login.noAccount': "Pas encore de compte ?",
+    'login.createAccount': 'Créer un compte',
+
+    // Signup
+    'signup.title': 'Créer votre hôtel',
+    'signup.subtitle': 'Démarrez avec Planify en quelques secondes',
+    'signup.hotelName': "Nom de l'hôtel",
+    'signup.hotelNamePlaceholder': 'ex. Hôtel Bellevue',
+    'signup.yourName': 'Votre nom',
+    'signup.yourNamePlaceholder': 'ex. Marie Dupont',
+    'signup.confirmPassword': 'Confirmer le mot de passe',
+    'signup.passwordMismatch': 'Les mots de passe ne correspondent pas',
+    'signup.passwordTooShort': 'Le mot de passe doit contenir au moins 6 caractères',
+    'signup.error': 'Impossible de créer le compte',
+    'signup.create': 'Créer mon compte',
+    'signup.haveAccount': 'Déjà un compte ?',
+
+    // Team
+    'team.title': 'Équipe',
+    'team.add': 'Ajouter un manager',
+    'team.description': "Donnez l'accès au tableau de bord à d'autres membres de votre équipe.",
+    'team.none': 'Aucun autre membre',
+    'team.owner': 'Propriétaire',
+    'team.manager': 'Manager',
+    'team.modalNew': 'Nouveau manager',
+    'team.tempPassword': 'Mot de passe temporaire',
+    'team.error': "Impossible d'ajouter ce manager",
+    'team.confirmRemove': 'Retirer {name} de l\'équipe ?',
 
     // Nav (dashboard)
     'nav.calendar': 'Calendrier',
     'nav.employees': 'Employés',
+    'nav.team': 'Équipe',
     'nav.logout': 'Déconnexion',
 
     // Dashboard tabs
@@ -328,15 +358,45 @@ export const translations: Record<Language, Dict> = {
     // Login
     'login.title': 'Planify',
     'login.subtitle': 'Admin access',
+    'login.email': 'Email',
     'login.password': 'Password',
     'login.wrongPassword': 'Incorrect password',
     'login.connecting': 'Signing in...',
     'login.connect': 'Sign in',
     'login.connectingInProgress': 'Signing in...',
+    'login.noAccount': "Don't have an account yet?",
+    'login.createAccount': 'Create an account',
+
+    // Signup
+    'signup.title': 'Set up your hotel',
+    'signup.subtitle': 'Get started with Planify in seconds',
+    'signup.hotelName': 'Hotel name',
+    'signup.hotelNamePlaceholder': 'e.g. Bellevue Hotel',
+    'signup.yourName': 'Your name',
+    'signup.yourNamePlaceholder': 'e.g. Mary Smith',
+    'signup.confirmPassword': 'Confirm password',
+    'signup.passwordMismatch': 'Passwords do not match',
+    'signup.passwordTooShort': 'Password must be at least 6 characters',
+    'signup.error': 'Unable to create account',
+    'signup.create': 'Create my account',
+    'signup.haveAccount': 'Already have an account?',
+
+    // Team
+    'team.title': 'Team',
+    'team.add': 'Add a manager',
+    'team.description': 'Give other members of your team access to the dashboard.',
+    'team.none': 'No other members yet',
+    'team.owner': 'Owner',
+    'team.manager': 'Manager',
+    'team.modalNew': 'New manager',
+    'team.tempPassword': 'Temporary password',
+    'team.error': 'Unable to add this manager',
+    'team.confirmRemove': 'Remove {name} from the team?',
 
     // Nav (dashboard)
     'nav.calendar': 'Calendar',
     'nav.employees': 'Employees',
+    'nav.team': 'Team',
     'nav.logout': 'Log out',
 
     // Dashboard tabs
@@ -591,15 +651,45 @@ export const translations: Record<Language, Dict> = {
     // Login
     'login.title': 'Planify',
     'login.subtitle': 'Acceso administración',
+    'login.email': 'Email',
     'login.password': 'Contraseña',
     'login.wrongPassword': 'Contraseña incorrecta',
     'login.connecting': 'Conectando...',
     'login.connect': 'Iniciar sesión',
     'login.connectingInProgress': 'Conectando...',
+    'login.noAccount': '¿Aún no tienes una cuenta?',
+    'login.createAccount': 'Crear una cuenta',
+
+    // Signup
+    'signup.title': 'Configura tu hotel',
+    'signup.subtitle': 'Empieza con Planify en segundos',
+    'signup.hotelName': 'Nombre del hotel',
+    'signup.hotelNamePlaceholder': 'ej. Hotel Bellevue',
+    'signup.yourName': 'Tu nombre',
+    'signup.yourNamePlaceholder': 'ej. María López',
+    'signup.confirmPassword': 'Confirmar contraseña',
+    'signup.passwordMismatch': 'Las contraseñas no coinciden',
+    'signup.passwordTooShort': 'La contraseña debe tener al menos 6 caracteres',
+    'signup.error': 'No se pudo crear la cuenta',
+    'signup.create': 'Crear mi cuenta',
+    'signup.haveAccount': '¿Ya tienes una cuenta?',
+
+    // Team
+    'team.title': 'Equipo',
+    'team.add': 'Añadir un manager',
+    'team.description': 'Da acceso al panel a otros miembros de tu equipo.',
+    'team.none': 'Ningún otro miembro todavía',
+    'team.owner': 'Propietario',
+    'team.manager': 'Manager',
+    'team.modalNew': 'Nuevo manager',
+    'team.tempPassword': 'Contraseña temporal',
+    'team.error': 'No se pudo añadir este manager',
+    'team.confirmRemove': '¿Quitar a {name} del equipo?',
 
     // Nav (dashboard)
     'nav.calendar': 'Calendario',
     'nav.employees': 'Empleados',
+    'nav.team': 'Equipo',
     'nav.logout': 'Cerrar sesión',
 
     // Dashboard tabs

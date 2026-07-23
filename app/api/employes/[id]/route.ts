@@ -12,8 +12,8 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
   const db = await getDb();
 
   const result = await db.execute({
-    sql: 'UPDATE employees SET name = ?, color = ?, department = ?, role = ?, contract_start = ?, contract_end = ? WHERE id = ? RETURNING *',
-    args: [name, color, department || 'Gestion Clientèle', empRole, contract_start || null, contract_end || null, Number(id)],
+    sql: 'UPDATE employees SET name = ?, color = ?, department = ?, role = ?, contract_start = ?, contract_end = ? WHERE id = ? AND hotel_id = ? RETURNING *',
+    args: [name, color, department || 'Gestion Clientèle', empRole, contract_start || null, contract_end || null, Number(id), session.hotelId],
   });
 
   if (result.rows.length === 0) return NextResponse.json({ error: 'Introuvable' }, { status: 404 });
@@ -26,6 +26,9 @@ export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ 
 
   const { id } = await params;
   const db = await getDb();
-  await db.execute({ sql: 'DELETE FROM employees WHERE id = ?', args: [Number(id)] });
+  await db.execute({
+    sql: 'DELETE FROM employees WHERE id = ? AND hotel_id = ?',
+    args: [Number(id), session.hotelId],
+  });
   return NextResponse.json({ ok: true });
 }

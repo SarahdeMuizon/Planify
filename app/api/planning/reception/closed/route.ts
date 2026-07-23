@@ -14,8 +14,8 @@ export async function POST(req: NextRequest) {
 
   const db = await getDb();
   await db.execute({
-    sql: 'INSERT OR IGNORE INTO reception_closed (week_start, zone, day_of_week, slot) VALUES (?, ?, ?, ?)',
-    args: [weekStart, zone, dayOfWeek, slot],
+    sql: 'INSERT OR IGNORE INTO reception_closed (week_start, zone, day_of_week, slot, hotel_id) VALUES (?, ?, ?, ?, ?)',
+    args: [weekStart, zone, dayOfWeek, slot, auth.hotelId],
   });
   return NextResponse.json({ ok: true }, { status: 201 });
 }
@@ -36,8 +36,8 @@ export async function DELETE(req: NextRequest) {
 
   const db = await getDb();
   await db.execute({
-    sql: 'DELETE FROM reception_closed WHERE week_start = ? AND zone = ? AND day_of_week = ? AND slot = ?',
-    args: [weekStart, zone, Number(dayOfWeek), slot],
+    sql: 'DELETE FROM reception_closed WHERE week_start = ? AND zone = ? AND day_of_week = ? AND slot = ? AND hotel_id = ?',
+    args: [weekStart, zone, Number(dayOfWeek), slot, auth.hotelId],
   });
   return NextResponse.json({ ok: true });
 }

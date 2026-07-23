@@ -113,7 +113,7 @@ export default function EmployeeDashboard({ token }: { token: string }) {
         {view === 'week'      && <WeekCalendar    readOnly fetchToken={token} department={department || undefined} />}
         {view === 'day'       && <DayTimeline              fetchToken={token} department={department || undefined} />}
         {view === 'rest'      && <RestDaysCalendar         fetchToken={token} department={department || undefined} />}
-        {view === 'planning' && <ReceptionPlanning readOnly />}
+        {view === 'planning' && <ReceptionPlanning readOnly employeeToken={token} />}
         {view === 'myplan'    && <EmployeePlanning token={token} embedded />}
       </div>
     </div>

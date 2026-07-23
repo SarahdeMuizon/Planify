@@ -58,8 +58,8 @@ export async function POST(req: NextRequest, { params }: Ctx) {
 
   const typeLabel = type === 'cm' ? 'congé maladie' : 'congés payés';
   await db.execute({
-    sql: `INSERT INTO notifications (type, employee_name, message) VALUES ('leave_request', ?, ?)`,
-    args: [employee.name, `${employee.name} a soumis une demande de ${typeLabel} (${startDate} → ${endDate})`],
+    sql: `INSERT INTO notifications (type, employee_name, message, hotel_id) VALUES ('leave_request', ?, ?, ?)`,
+    args: [employee.name, `${employee.name} a soumis une demande de ${typeLabel} (${startDate} → ${endDate})`, employee.hotel_id],
   }).catch(() => {});
 
   return NextResponse.json(result.rows[0], { status: 201 });

@@ -3,12 +3,14 @@
 import { useState, FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
+import Link from 'next/link';
 import { useLanguage } from '@/lib/i18n/LanguageContext';
 import LanguageSwitcher from '@/components/LanguageSwitcher';
 
 export default function LoginPage() {
   const router = useRouter();
   const { t } = useLanguage();
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -21,13 +23,14 @@ export default function LoginPage() {
     const res = await fetch('/api/auth/login', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ password }),
+      body: JSON.stringify({ email, password }),
     });
 
     if (res.ok) {
       router.push('/manager/dashboard');
     } else {
-      setError(t('login.wrongPassword'));
+      const data = await res.json().catch(() => ({}));
+      setError(data.error || t('login.wrongPassword'));
       setLoading(false);
     }
   }
@@ -50,6 +53,21 @@ export default function LoginPage() {
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
               <label className="block text-sm font-medium text-slate-700 mb-1">
+                {t('login.email')}
+              </label>
+              <input
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className="input-field"
+                placeholder="vous@hotel.com"
+                autoFocus
+                required
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-slate-700 mb-1">
                 {t('login.password')}
               </label>
               <input
@@ -58,7 +76,6 @@ export default function LoginPage() {
                 onChange={(e) => setPassword(e.target.value)}
                 className="input-field"
                 placeholder="••••••••"
-                autoFocus
                 required
               />
             </div>
@@ -75,6 +92,13 @@ export default function LoginPage() {
               {loading ? t('login.connecting') : t('login.connect')}
             </button>
           </form>
+
+          <p className="text-center text-sm text-slate-500 mt-4">
+            {t('login.noAccount')}{' '}
+            <Link href="/manager/signup" className="text-celadon-600 font-medium hover:underline">
+              {t('login.createAccount')}
+            </Link>
+          </p>
         </div>
       </div>
     </div>

@@ -9,11 +9,12 @@ export async function GET(req: NextRequest) {
 
   const all = new URL(req.url).searchParams.get('all') === '1';
   const db = await getDb();
-  const res = await db.execute(
-    all
-      ? 'SELECT * FROM notifications ORDER BY created_at DESC LIMIT 50'
-      : 'SELECT * FROM notifications WHERE read_at IS NULL ORDER BY created_at DESC'
-  );
+  const res = await db.execute({
+    sql: all
+      ? 'SELECT * FROM notifications WHERE hotel_id = ? ORDER BY created_at DESC LIMIT 50'
+      : 'SELECT * FROM notifications WHERE hotel_id = ? AND read_at IS NULL ORDER BY created_at DESC',
+    args: [session.hotelId],
+  });
   return NextResponse.json(res.rows);
 }
 
@@ -27,8 +28,8 @@ export async function PATCH(req: NextRequest) {
 
   const db = await getDb();
   await db.execute({
-    sql: `UPDATE notifications SET read_at = datetime('now') WHERE id IN (${ids.map(() => '?').join(',')})`,
-    args: ids,
+    sql: `UPDATE notifications SET read_at = datetime('now') WHERE hotel_id = ? AND id IN (${ids.map(() => '?').join(',')})`,
+    args: [session.hotelId, ...ids],
   });
   return NextResponse.json({ ok: true });
 }

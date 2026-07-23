@@ -24,8 +24,35 @@ export async function getDb(): Promise<Client> {
   return db;
 }
 
+// Vérifie qu'un employé appartient bien à l'hôtel du manager connecté,
+// pour éviter tout accès croisé entre hôtels via un employeeId deviné.
+export async function employeeBelongsToHotel(employeeId: number, hotelId: number): Promise<boolean> {
+  const db = await getDb();
+  const res = await db.execute({
+    sql: 'SELECT id FROM employees WHERE id = ? AND hotel_id = ?',
+    args: [employeeId, hotelId],
+  });
+  return res.rows.length > 0;
+}
+
 async function initSchema(db: Client) {
   await db.executeMultiple(`
+    CREATE TABLE IF NOT EXISTS hotels (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      name TEXT NOT NULL,
+      created_at TEXT DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS managers (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      hotel_id INTEGER NOT NULL REFERENCES hotels(id) ON DELETE CASCADE,
+      name TEXT NOT NULL,
+      email TEXT NOT NULL UNIQUE,
+      password_hash TEXT NOT NULL,
+      role TEXT NOT NULL DEFAULT 'owner',
+      created_at TEXT DEFAULT (datetime('now'))
+    );
+
     CREATE TABLE IF NOT EXISTS employees (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       name TEXT NOT NULL,
@@ -136,6 +163,12 @@ async function initSchema(db: Client) {
     "ALTER TABLE reception_planning ADD COLUMN day_of_week INTEGER NOT NULL DEFAULT 0",
     "ALTER TABLE reception_planning ADD COLUMN zone TEXT NOT NULL DEFAULT 'reception'",
     "ALTER TABLE reception_closed ADD COLUMN zone TEXT NOT NULL DEFAULT 'reception'",
+    // Multi-tenant : identifiant d'hôtel sur chaque table qui n'est pas déjà
+    // rattachée à un hôtel via employee_id (employees, notifications, reception_*)
+    "ALTER TABLE employees ADD COLUMN hotel_id INTEGER REFERENCES hotels(id)",
+    "ALTER TABLE notifications ADD COLUMN hotel_id INTEGER REFERENCES hotels(id)",
+    "ALTER TABLE reception_planning ADD COLUMN hotel_id INTEGER REFERENCES hotels(id)",
+    "ALTER TABLE reception_closed ADD COLUMN hotel_id INTEGER REFERENCES hotels(id)",
   ];
   for (const sql of migrations) {
     try { await db.execute(sql); } catch { /* déjà présent */ }
@@ -143,6 +176,38 @@ async function initSchema(db: Client) {
 
   await migrateReceptionPlanningConstraint(db);
   await migrateReceptionZones(db);
+  await ensureDefaultHotel(db);
+}
+
+// Rattache toutes les données pré-existantes (créées avant la migration multi-tenant)
+// à un hôtel "par défaut", pour que rien ne soit perdu ni orphelin.
+async function ensureDefaultHotel(db: Client) {
+  try {
+    const orphanEmployees = await db.execute(
+      'SELECT COUNT(*) as c FROM employees WHERE hotel_id IS NULL'
+    );
+    const orphanCount = Number(orphanEmployees.rows[0]?.c || 0);
+    if (orphanCount === 0) return;
+
+    let hotelId: number;
+    const existing = await db.execute('SELECT id FROM hotels ORDER BY id ASC LIMIT 1');
+    if (existing.rows.length > 0) {
+      hotelId = Number(existing.rows[0].id);
+    } else {
+      const created = await db.execute({
+        sql: "INSERT INTO hotels (name) VALUES ('Mon Hôtel') RETURNING id",
+        args: [],
+      });
+      hotelId = Number(created.rows[0].id);
+    }
+
+    await db.execute({ sql: 'UPDATE employees SET hotel_id = ? WHERE hotel_id IS NULL', args: [hotelId] });
+    await db.execute({ sql: 'UPDATE notifications SET hotel_id = ? WHERE hotel_id IS NULL', args: [hotelId] });
+    await db.execute({ sql: 'UPDATE reception_planning SET hotel_id = ? WHERE hotel_id IS NULL', args: [hotelId] });
+    await db.execute({ sql: 'UPDATE reception_closed SET hotel_id = ? WHERE hotel_id IS NULL', args: [hotelId] });
+  } catch (e) {
+    console.error('ensureDefaultHotel error:', e);
+  }
 }
 
 async function migrateReceptionZones(db: Client) {
@@ -160,11 +225,12 @@ async function migrateReceptionZones(db: Client) {
           slot TEXT NOT NULL,
           employee_id INTEGER REFERENCES employees(id) ON DELETE CASCADE,
           created_at TEXT DEFAULT (datetime('now')),
+          hotel_id INTEGER REFERENCES hotels(id),
           UNIQUE(week_start, zone, day_of_week, slot, employee_id)
         )`);
         await db.execute(
-          `INSERT OR IGNORE INTO reception_planning_z (id, week_start, zone, day_of_week, slot, employee_id, created_at)
-           SELECT id, week_start, COALESCE(zone, 'reception'), day_of_week, slot, employee_id, created_at FROM reception_planning`
+          `INSERT OR IGNORE INTO reception_planning_z (id, week_start, zone, day_of_week, slot, employee_id, created_at, hotel_id)
+           SELECT id, week_start, COALESCE(zone, 'reception'), day_of_week, slot, employee_id, created_at, hotel_id FROM reception_planning`
         );
         await db.execute('DROP TABLE reception_planning');
         await db.execute('ALTER TABLE reception_planning_z RENAME TO reception_planning');
@@ -184,11 +250,12 @@ async function migrateReceptionZones(db: Client) {
           zone TEXT NOT NULL DEFAULT 'reception',
           day_of_week INTEGER NOT NULL DEFAULT 0,
           slot TEXT NOT NULL,
+          hotel_id INTEGER REFERENCES hotels(id),
           UNIQUE(week_start, zone, day_of_week, slot)
         )`);
         await db.execute(
-          `INSERT OR IGNORE INTO reception_closed_z (id, week_start, zone, day_of_week, slot)
-           SELECT id, week_start, COALESCE(zone, 'reception'), day_of_week, slot FROM reception_closed`
+          `INSERT OR IGNORE INTO reception_closed_z (id, week_start, zone, day_of_week, slot, hotel_id)
+           SELECT id, week_start, COALESCE(zone, 'reception'), day_of_week, slot, hotel_id FROM reception_closed`
         );
         await db.execute('DROP TABLE reception_closed');
         await db.execute('ALTER TABLE reception_closed_z RENAME TO reception_closed');
@@ -214,11 +281,12 @@ async function migrateReceptionPlanningConstraint(db: Client) {
       slot TEXT NOT NULL,
       employee_id INTEGER REFERENCES employees(id) ON DELETE CASCADE,
       created_at TEXT DEFAULT (datetime('now')),
+      hotel_id INTEGER REFERENCES hotels(id),
       UNIQUE(week_start, day_of_week, slot, employee_id)
     )`);
     await db.execute(
-      `INSERT OR IGNORE INTO reception_planning_new (id, week_start, day_of_week, slot, employee_id, created_at)
-       SELECT id, week_start, COALESCE(day_of_week, 0), slot, employee_id, created_at FROM reception_planning`
+      `INSERT OR IGNORE INTO reception_planning_new (id, week_start, day_of_week, slot, employee_id, created_at, hotel_id)
+       SELECT id, week_start, COALESCE(day_of_week, 0), slot, employee_id, created_at, hotel_id FROM reception_planning`
     );
     await db.execute('DROP TABLE reception_planning');
     await db.execute('ALTER TABLE reception_planning_new RENAME TO reception_planning');

@@ -8,7 +8,7 @@ export async function POST(_req: NextRequest, { params }: { params: Promise<{ to
   const { token } = await params;
   const db = await getDb();
   const empRes = await db.execute({
-    sql: "SELECT id FROM employees WHERE access_token = ? AND role = 'admin'",
+    sql: "SELECT id, hotel_id FROM employees WHERE access_token = ? AND role = 'admin'",
     args: [token],
   });
 
@@ -16,7 +16,8 @@ export async function POST(_req: NextRequest, { params }: { params: Promise<{ to
     return NextResponse.json({ error: 'Non autorisé' }, { status: 401 });
   }
 
-  const jwt = await createManagerToken('admin', token);
+  const hotelId = Number(empRes.rows[0].hotel_id);
+  const jwt = await createManagerToken({ managerId: 0, hotelId, role: 'admin', employeeToken: token });
   const res = NextResponse.json({ ok: true });
   res.cookies.set('manager_token', jwt, {
     httpOnly: true,

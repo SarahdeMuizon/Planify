@@ -67,7 +67,7 @@ const HATCH_STYLE: React.CSSProperties = {
   background: 'repeating-linear-gradient(-45deg, #e2e8f0, #e2e8f0 4px, #f8fafc 4px, #f8fafc 12px)',
 };
 
-export default function ReceptionPlanning({ readOnly = false }: { readOnly?: boolean }) {
+export default function ReceptionPlanning({ readOnly = false, employeeToken }: { readOnly?: boolean; employeeToken?: string }) {
   const { t, dateLocale, daysShort: DAYS } = useLanguage();
   const ZONES: { value: Zone; label: string; activeClass: string }[] = [
     { value: 'reception',    label: t('rp.reception'),    activeClass: 'bg-celadon-500 border-celadon-500 text-white' },
@@ -92,7 +92,8 @@ export default function ReceptionPlanning({ readOnly = false }: { readOnly?: boo
 
   const load = useCallback(async (ws: string, z: Zone) => {
     setLoading(true);
-    const res = await fetch(`/api/planning/reception?weekStart=${ws}&zone=${z}`);
+    const tokenParam = employeeToken ? `&employeeToken=${employeeToken}` : '';
+    const res = await fetch(`/api/planning/reception?weekStart=${ws}&zone=${z}${tokenParam}`);
     if (res.ok) {
       const data = await res.json();
       setAssignments(data.assignments);
@@ -105,7 +106,7 @@ export default function ReceptionPlanning({ readOnly = false }: { readOnly?: boo
       ));
     }
     setLoading(false);
-  }, []);
+  }, [employeeToken]);
 
   useEffect(() => { load(weekStart, zone); }, [weekStart, zone, load]);
 

@@ -5,21 +5,22 @@ import { getWeekSchedules, getMonthStats } from '@/lib/schedule';
 import { startOfWeek } from 'date-fns';
 import type { Employee } from '@/types';
 
-async function checkAuth(req: NextRequest): Promise<boolean> {
+async function resolveHotelId(req: NextRequest): Promise<number | null> {
   const session = await getManagerSession();
-  if (session) return true;
+  if (session) return session.hotelId;
   const { searchParams } = new URL(req.url);
   const empToken = searchParams.get('employeeToken');
-  if (!empToken) return false;
+  if (!empToken) return null;
   const db = await getDb();
-  const r = await db.execute({ sql: 'SELECT id FROM employees WHERE access_token = ?', args: [empToken] });
-  return r.rows.length > 0;
+  const r = await db.execute({ sql: 'SELECT hotel_id FROM employees WHERE access_token = ?', args: [empToken] });
+  return r.rows.length > 0 ? Number(r.rows[0].hotel_id) : null;
 }
 
 // GET /api/planning?startDate=YYYY-MM-DD  → week schedule for all employees
 // GET /api/planning?year=2024&month=1     → monthly stats
 export async function GET(req: NextRequest) {
-  if (!(await checkAuth(req))) return NextResponse.json({ error: 'Non autorisé' }, { status: 401 });
+  const hotelId = await resolveHotelId(req);
+  if (hotelId === null) return NextResponse.json({ error: 'Non autorisé' }, { status: 401 });
 
   const db = await getDb();
   const { searchParams } = new URL(req.url);
@@ -35,8 +36,8 @@ export async function GET(req: NextRequest) {
     const mStart = fmt(ms, 'yyyy-MM-dd');
     const mEnd   = fmt(me, 'yyyy-MM-dd');
     const empRes = await db.execute({
-      sql: `SELECT * FROM employees WHERE (contract_start IS NULL OR contract_start <= ?) AND (contract_end IS NULL OR contract_end >= ?) ORDER BY name ASC`,
-      args: [mEnd, mStart],
+      sql: `SELECT * FROM employees WHERE hotel_id = ? AND (contract_start IS NULL OR contract_start <= ?) AND (contract_end IS NULL OR contract_end >= ?) ORDER BY name ASC`,
+      args: [hotelId, mEnd, mStart],
     });
     const employees = empRes.rows as unknown as Employee[];
     const stats = await getMonthStats(Number(year), Number(month), employees);
@@ -51,8 +52,8 @@ export async function GET(req: NextRequest) {
   const wStart = fmt(weekStart, 'yyyy-MM-dd');
   const wEnd   = fmt(addDays(weekStart, 6), 'yyyy-MM-dd');
   const empRes = await db.execute({
-    sql: `SELECT * FROM employees WHERE (contract_start IS NULL OR contract_start <= ?) AND (contract_end IS NULL OR contract_end >= ?) ORDER BY name ASC`,
-    args: [wEnd, wStart],
+    sql: `SELECT * FROM employees WHERE hotel_id = ? AND (contract_start IS NULL OR contract_start <= ?) AND (contract_end IS NULL OR contract_end >= ?) ORDER BY name ASC`,
+    args: [hotelId, wEnd, wStart],
   });
   const employees = empRes.rows as unknown as Employee[];
   const schedules = await getWeekSchedules(weekStart, employees);

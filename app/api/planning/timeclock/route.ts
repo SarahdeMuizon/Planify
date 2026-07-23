@@ -16,9 +16,9 @@ export async function GET(req: NextRequest) {
     sql: `SELECT t.*, e.name as employee_name, e.color as employee_color
           FROM timeclock t
           JOIN employees e ON e.id = t.employee_id
-          WHERE t.date = ?
+          WHERE t.date = ? AND e.hotel_id = ?
           ORDER BY e.name, t.type`,
-    args: [date],
+    args: [date, session.hotelId],
   });
 
   return NextResponse.json(res.rows);
@@ -34,6 +34,9 @@ export async function DELETE(req: NextRequest) {
   if (!id) return NextResponse.json({ error: 'id manquant' }, { status: 400 });
 
   const db = await getDb();
-  await db.execute({ sql: 'DELETE FROM timeclock WHERE id = ?', args: [Number(id)] });
+  await db.execute({
+    sql: `DELETE FROM timeclock WHERE id = ? AND employee_id IN (SELECT id FROM employees WHERE hotel_id = ?)`,
+    args: [Number(id), session.hotelId],
+  });
   return NextResponse.json({ ok: true });
 }

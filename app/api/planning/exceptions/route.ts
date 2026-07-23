@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getDb } from '@/lib/db';
+import { getDb, employeeBelongsToHotel } from '@/lib/db';
 import { getManagerSession } from '@/lib/auth';
 
 // PUT /api/planning/exceptions  { employeeId, date, startTime, endTime, note }
@@ -8,6 +8,9 @@ export async function PUT(req: NextRequest) {
   if (!session) return NextResponse.json({ error: 'Non autorisé' }, { status: 401 });
 
   const { employeeId, date, startTime, endTime, startTime2, endTime2, note } = await req.json();
+  if (!(await employeeBelongsToHotel(Number(employeeId), session.hotelId))) {
+    return NextResponse.json({ error: 'Non autorisé' }, { status: 403 });
+  }
   const db = await getDb();
 
   if (startTime === undefined && endTime === undefined) {
@@ -44,6 +47,9 @@ export async function DELETE(req: NextRequest) {
   const date = searchParams.get('date');
 
   if (!employeeId || !date) return NextResponse.json({ error: 'Paramètres manquants' }, { status: 400 });
+  if (!(await employeeBelongsToHotel(Number(employeeId), session.hotelId))) {
+    return NextResponse.json({ error: 'Non autorisé' }, { status: 403 });
+  }
 
   const db = await getDb();
   await db.execute({

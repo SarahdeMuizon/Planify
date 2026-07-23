@@ -10,8 +10,22 @@ function dateToDow(dateStr: string, weekStartStr: string): number {
   return Math.round((new Date(dy, dm - 1, dd).getTime() - new Date(wy, wm - 1, wd).getTime()) / 86400000);
 }
 
-// GET /api/planning/reception?weekStart=YYYY-MM-DD&zone=reception — public
+async function resolveHotelId(req: NextRequest): Promise<number | null> {
+  const session = await getManagerSession();
+  if (session) return session.hotelId;
+  const { searchParams } = new URL(req.url);
+  const empToken = searchParams.get('employeeToken');
+  if (!empToken) return null;
+  const db = await getDb();
+  const r = await db.execute({ sql: 'SELECT hotel_id FROM employees WHERE access_token = ?', args: [empToken] });
+  return r.rows.length > 0 ? Number(r.rows[0].hotel_id) : null;
+}
+
+// GET /api/planning/reception?weekStart=YYYY-MM-DD&zone=reception — manager ou employé (via employeeToken)
 export async function GET(req: NextRequest) {
+  const hotelId = await resolveHotelId(req);
+  if (hotelId === null) return NextResponse.json({ error: 'Non autorisé' }, { status: 401 });
+
   const { searchParams } = new URL(req.url);
   const weekStart = searchParams.get('weekStart');
   const zone = searchParams.get('zone') || 'reception';
@@ -24,19 +38,19 @@ export async function GET(req: NextRequest) {
                  e.name as employee_name, e.color as employee_color
           FROM reception_planning rp
           LEFT JOIN employees e ON e.id = rp.employee_id
-          WHERE rp.week_start = ? AND rp.zone = ?
+          WHERE rp.week_start = ? AND rp.zone = ? AND rp.hotel_id = ?
           ORDER BY rp.day_of_week, rp.slot, e.name`,
-    args: [weekStart, zone],
+    args: [weekStart, zone, hotelId],
   });
 
   const empRows = await db.execute({
-    sql: 'SELECT id, name, color FROM employees ORDER BY name',
-    args: [],
+    sql: 'SELECT id, name, color FROM employees WHERE hotel_id = ? ORDER BY name',
+    args: [hotelId],
   });
 
   const closedRows = await db.execute({
-    sql: 'SELECT day_of_week, slot FROM reception_closed WHERE week_start = ? AND zone = ?',
-    args: [weekStart, zone],
+    sql: 'SELECT day_of_week, slot FROM reception_closed WHERE week_start = ? AND zone = ? AND hotel_id = ?',
+    args: [weekStart, zone, hotelId],
   });
 
   // Compute employee off days for this week
@@ -46,11 +60,31 @@ export async function GET(req: NextRequest) {
   let offDays: { employee_id: number; day_of_week: number }[] = [];
   try {
     const [allEmpsRows, templateWorkRows, exceptOffRows, exceptWorkRows, leaveRows] = await Promise.all([
-      db.execute({ sql: 'SELECT id FROM employees', args: [] }),
-      db.execute({ sql: 'SELECT employee_id, day_of_week FROM schedule_templates WHERE start_time IS NOT NULL', args: [] }),
-      db.execute({ sql: 'SELECT employee_id, date FROM schedule_exceptions WHERE date >= ? AND date <= ? AND start_time IS NULL', args: [weekStart, weekEnd] }),
-      db.execute({ sql: 'SELECT employee_id, date FROM schedule_exceptions WHERE date >= ? AND date <= ? AND start_time IS NOT NULL', args: [weekStart, weekEnd] }),
-      db.execute({ sql: 'SELECT employee_id, start_date, end_date FROM paid_leaves WHERE start_date <= ? AND end_date >= ?', args: [weekEnd, weekStart] }),
+      db.execute({ sql: 'SELECT id FROM employees WHERE hotel_id = ?', args: [hotelId] }),
+      db.execute({
+        sql: `SELECT st.employee_id, st.day_of_week FROM schedule_templates st
+              JOIN employees e ON e.id = st.employee_id
+              WHERE st.start_time IS NOT NULL AND e.hotel_id = ?`,
+        args: [hotelId],
+      }),
+      db.execute({
+        sql: `SELECT se.employee_id, se.date FROM schedule_exceptions se
+              JOIN employees e ON e.id = se.employee_id
+              WHERE se.date >= ? AND se.date <= ? AND se.start_time IS NULL AND e.hotel_id = ?`,
+        args: [weekStart, weekEnd, hotelId],
+      }),
+      db.execute({
+        sql: `SELECT se.employee_id, se.date FROM schedule_exceptions se
+              JOIN employees e ON e.id = se.employee_id
+              WHERE se.date >= ? AND se.date <= ? AND se.start_time IS NOT NULL AND e.hotel_id = ?`,
+        args: [weekStart, weekEnd, hotelId],
+      }),
+      db.execute({
+        sql: `SELECT pl.employee_id, pl.start_date, pl.end_date FROM paid_leaves pl
+              JOIN employees e ON e.id = pl.employee_id
+              WHERE pl.start_date <= ? AND pl.end_date >= ? AND e.hotel_id = ?`,
+        args: [weekEnd, weekStart, hotelId],
+      }),
     ]);
 
     // Jours travaillés par template : Set "empId-dow"
@@ -114,11 +148,14 @@ export async function POST(req: NextRequest) {
   }
 
   const db = await getDb();
+  const empCheck = await db.execute({ sql: 'SELECT id FROM employees WHERE id = ? AND hotel_id = ?', args: [employeeId, auth.hotelId] });
+  if (empCheck.rows.length === 0) return NextResponse.json({ error: 'Non autorisé' }, { status: 403 });
+
   try {
     const result = await db.execute({
-      sql: `INSERT INTO reception_planning (week_start, zone, day_of_week, slot, employee_id)
-            VALUES (?, ?, ?, ?, ?) RETURNING *`,
-      args: [weekStart, zone, dayOfWeek, slot, employeeId],
+      sql: `INSERT INTO reception_planning (week_start, zone, day_of_week, slot, employee_id, hotel_id)
+            VALUES (?, ?, ?, ?, ?, ?) RETURNING *`,
+      args: [weekStart, zone, dayOfWeek, slot, employeeId, auth.hotelId],
     });
     return NextResponse.json(result.rows[0], { status: 201 });
   } catch {
@@ -136,7 +173,7 @@ export async function DELETE(req: NextRequest) {
   if (!id) return NextResponse.json({ error: 'id requis' }, { status: 400 });
 
   const db = await getDb();
-  await db.execute({ sql: 'DELETE FROM reception_planning WHERE id = ?', args: [Number(id)] });
+  await db.execute({ sql: 'DELETE FROM reception_planning WHERE id = ? AND hotel_id = ?', args: [Number(id), auth.hotelId] });
   return NextResponse.json({ ok: true });
 }
 
@@ -155,8 +192,8 @@ export async function PATCH(req: NextRequest) {
   const db = await getDb();
 
   const prev = await db.execute({
-    sql: 'SELECT day_of_week, slot, employee_id FROM reception_planning WHERE week_start = ? AND zone = ?',
-    args: [prevWeekStart, zone],
+    sql: 'SELECT day_of_week, slot, employee_id FROM reception_planning WHERE week_start = ? AND zone = ? AND hotel_id = ?',
+    args: [prevWeekStart, zone, auth.hotelId],
   });
 
   if (prev.rows.length === 0) {
@@ -164,30 +201,30 @@ export async function PATCH(req: NextRequest) {
   }
 
   await db.execute({
-    sql: 'DELETE FROM reception_planning WHERE week_start = ? AND zone = ?',
-    args: [weekStart, zone],
+    sql: 'DELETE FROM reception_planning WHERE week_start = ? AND zone = ? AND hotel_id = ?',
+    args: [weekStart, zone, auth.hotelId],
   });
 
   for (const row of prev.rows) {
     try {
       await db.execute({
-        sql: 'INSERT INTO reception_planning (week_start, zone, day_of_week, slot, employee_id) VALUES (?, ?, ?, ?, ?)',
-        args: [weekStart, zone, row.day_of_week as number, row.slot as string, row.employee_id as number],
+        sql: 'INSERT INTO reception_planning (week_start, zone, day_of_week, slot, employee_id, hotel_id) VALUES (?, ?, ?, ?, ?, ?)',
+        args: [weekStart, zone, row.day_of_week as number, row.slot as string, row.employee_id as number, auth.hotelId],
       });
     } catch { /* skip duplicates */ }
   }
 
   // Copy closed slots
   const prevClosed = await db.execute({
-    sql: 'SELECT day_of_week, slot FROM reception_closed WHERE week_start = ? AND zone = ?',
-    args: [prevWeekStart, zone],
+    sql: 'SELECT day_of_week, slot FROM reception_closed WHERE week_start = ? AND zone = ? AND hotel_id = ?',
+    args: [prevWeekStart, zone, auth.hotelId],
   });
-  await db.execute({ sql: 'DELETE FROM reception_closed WHERE week_start = ? AND zone = ?', args: [weekStart, zone] });
+  await db.execute({ sql: 'DELETE FROM reception_closed WHERE week_start = ? AND zone = ? AND hotel_id = ?', args: [weekStart, zone, auth.hotelId] });
   for (const row of prevClosed.rows) {
     try {
       await db.execute({
-        sql: 'INSERT OR IGNORE INTO reception_closed (week_start, zone, day_of_week, slot) VALUES (?, ?, ?, ?)',
-        args: [weekStart, zone, row.day_of_week as number, row.slot as string],
+        sql: 'INSERT OR IGNORE INTO reception_closed (week_start, zone, day_of_week, slot, hotel_id) VALUES (?, ?, ?, ?, ?)',
+        args: [weekStart, zone, row.day_of_week as number, row.slot as string, auth.hotelId],
       });
     } catch { /* skip */ }
   }

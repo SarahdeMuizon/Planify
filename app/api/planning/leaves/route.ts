@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getDb } from '@/lib/db';
+import { getDb, employeeBelongsToHotel } from '@/lib/db';
 import { getManagerSession } from '@/lib/auth';
 
 // GET /api/planning/leaves?employeeId=1  (omit to get all)
@@ -13,12 +13,19 @@ export async function GET(req: NextRequest) {
   const db = await getDb();
   const result = employeeId
     ? await db.execute({
-        sql: 'SELECT * FROM paid_leaves WHERE employee_id = ? ORDER BY start_date DESC',
-        args: [Number(employeeId)],
+        sql: `SELECT pl.* FROM paid_leaves pl
+              JOIN employees e ON e.id = pl.employee_id
+              WHERE pl.employee_id = ? AND e.hotel_id = ?
+              ORDER BY pl.start_date DESC`,
+        args: [Number(employeeId), session.hotelId],
       })
-    : await db.execute(
-        'SELECT pl.*, e.name as employee_name, e.color as employee_color FROM paid_leaves pl JOIN employees e ON e.id = pl.employee_id ORDER BY pl.start_date DESC'
-      );
+    : await db.execute({
+        sql: `SELECT pl.*, e.name as employee_name, e.color as employee_color
+              FROM paid_leaves pl JOIN employees e ON e.id = pl.employee_id
+              WHERE e.hotel_id = ?
+              ORDER BY pl.start_date DESC`,
+        args: [session.hotelId],
+      });
 
   return NextResponse.json(result.rows);
 }
@@ -34,6 +41,9 @@ export async function POST(req: NextRequest) {
   }
   if (startDate > endDate) {
     return NextResponse.json({ error: 'La date de début doit être avant la date de fin' }, { status: 400 });
+  }
+  if (!(await employeeBelongsToHotel(Number(employeeId), session.hotelId))) {
+    return NextResponse.json({ error: 'Non autorisé' }, { status: 403 });
   }
   const type = leaveType === 'cm' ? 'cm' : 'cp';
 
@@ -62,8 +72,9 @@ export async function PATCH(req: NextRequest) {
 
   const db = await getDb();
   await db.execute({
-    sql: 'UPDATE paid_leaves SET start_date=?, end_date=?, leave_type=?, note=? WHERE id=?',
-    args: [startDate, endDate, type, note || null, Number(id)],
+    sql: `UPDATE paid_leaves SET start_date=?, end_date=?, leave_type=?, note=?
+          WHERE id=? AND employee_id IN (SELECT id FROM employees WHERE hotel_id = ?)`,
+    args: [startDate, endDate, type, note || null, Number(id), session.hotelId],
   });
   return NextResponse.json({ ok: true });
 }
@@ -78,7 +89,10 @@ export async function DELETE(req: NextRequest) {
   if (!id) return NextResponse.json({ error: 'id manquant' }, { status: 400 });
 
   const db = await getDb();
-  await db.execute({ sql: 'DELETE FROM paid_leaves WHERE id = ?', args: [Number(id)] });
+  await db.execute({
+    sql: `DELETE FROM paid_leaves WHERE id = ? AND employee_id IN (SELECT id FROM employees WHERE hotel_id = ?)`,
+    args: [Number(id), session.hotelId],
+  });
 
   return NextResponse.json({ ok: true });
 }

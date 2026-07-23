@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getDb } from '@/lib/db';
+import { getDb, employeeBelongsToHotel } from '@/lib/db';
 import { getManagerSession } from '@/lib/auth';
 
 // GET /api/planning/templates?employeeId=1
@@ -13,10 +13,19 @@ export async function GET(req: NextRequest) {
   const db = await getDb();
   const result = employeeId
     ? await db.execute({
-        sql: 'SELECT * FROM schedule_templates WHERE employee_id = ? ORDER BY day_of_week',
-        args: [Number(employeeId)],
+        sql: `SELECT st.* FROM schedule_templates st
+              JOIN employees e ON e.id = st.employee_id
+              WHERE st.employee_id = ? AND e.hotel_id = ?
+              ORDER BY st.day_of_week`,
+        args: [Number(employeeId), session.hotelId],
       })
-    : await db.execute('SELECT * FROM schedule_templates ORDER BY employee_id, day_of_week');
+    : await db.execute({
+        sql: `SELECT st.* FROM schedule_templates st
+              JOIN employees e ON e.id = st.employee_id
+              WHERE e.hotel_id = ?
+              ORDER BY st.employee_id, st.day_of_week`,
+        args: [session.hotelId],
+      });
 
   return NextResponse.json(result.rows);
 }
@@ -27,6 +36,9 @@ export async function PUT(req: NextRequest) {
   if (!session) return NextResponse.json({ error: 'Non autorisé' }, { status: 401 });
 
   const { employeeId, dayOfWeek, startTime, endTime, startTime2, endTime2 } = await req.json();
+  if (!(await employeeBelongsToHotel(Number(employeeId), session.hotelId))) {
+    return NextResponse.json({ error: 'Non autorisé' }, { status: 403 });
+  }
   const db = await getDb();
 
   if (!startTime) {

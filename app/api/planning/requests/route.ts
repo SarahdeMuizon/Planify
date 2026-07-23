@@ -15,14 +15,15 @@ export async function GET(req: NextRequest) {
     ? `SELECT lr.*, e.name as employee_name, e.color as employee_color
        FROM leave_requests lr
        JOIN employees e ON e.id = lr.employee_id
-       WHERE lr.status = 'pending'
+       WHERE lr.status = 'pending' AND e.hotel_id = ?
        ORDER BY lr.created_at ASC`
     : `SELECT lr.*, e.name as employee_name, e.color as employee_color
        FROM leave_requests lr
        JOIN employees e ON e.id = lr.employee_id
+       WHERE e.hotel_id = ?
        ORDER BY lr.created_at DESC`;
 
-  const res = await db.execute(sql);
+  const res = await db.execute({ sql, args: [session.hotelId] });
   return NextResponse.json(res.rows);
 }
 
@@ -40,10 +41,12 @@ export async function PUT(req: NextRequest) {
   const now = new Date().toISOString();
 
   if (action === 'approve') {
-    // Fetch the request to get its data
+    // Fetch the request to get its data, scoped to this hotel via a join
     const reqRes = await db.execute({
-      sql: 'SELECT * FROM leave_requests WHERE id = ? AND status = ?',
-      args: [id, 'pending'],
+      sql: `SELECT lr.* FROM leave_requests lr
+            JOIN employees e ON e.id = lr.employee_id
+            WHERE lr.id = ? AND lr.status = 'pending' AND e.hotel_id = ?`,
+      args: [id, session.hotelId],
     });
     if (reqRes.rows.length === 0) {
       return NextResponse.json({ error: 'Demande introuvable ou déjà traitée' }, { status: 404 });
@@ -65,10 +68,11 @@ export async function PUT(req: NextRequest) {
     return NextResponse.json({ ok: true, action: 'approved' });
   }
 
-  // Reject
+  // Reject (scoped to this hotel via a join)
   await db.execute({
-    sql: "UPDATE leave_requests SET status = 'rejected', rejection_reason = ?, reviewed_at = ? WHERE id = ?",
-    args: [rejectionReason || null, now, id],
+    sql: `UPDATE leave_requests SET status = 'rejected', rejection_reason = ?, reviewed_at = ?
+          WHERE id = ? AND employee_id IN (SELECT id FROM employees WHERE hotel_id = ?)`,
+    args: [rejectionReason || null, now, id, session.hotelId],
   });
   return NextResponse.json({ ok: true, action: 'rejected' });
 }
