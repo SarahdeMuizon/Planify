@@ -5,13 +5,12 @@ import WeekCalendar from './WeekCalendar';
 import DayTimeline from './DayTimeline';
 import RestDaysCalendar from './RestDaysCalendar';
 import EmployeePlanning from './EmployeePlanning';
-import ReceptionPlanning from './ReceptionPlanning';
 import type { Employee } from '@/types';
 import { useLanguage } from '@/lib/i18n/LanguageContext';
 import LanguageSwitcher from './LanguageSwitcher';
 import clsx from 'clsx';
 
-type EmpView = 'week' | 'day' | 'rest' | 'myplan' | 'planning';
+type EmpView = 'week' | 'day' | 'rest' | 'myplan';
 
 export default function EmployeeDashboard({ token }: { token: string }) {
   const { t } = useLanguage();
@@ -72,7 +71,6 @@ export default function EmployeeDashboard({ token }: { token: string }) {
           <Tab label={t('tabs.week')}      icon={<WeekIcon />}       active={view === 'week'}      onClick={() => setView('week')} />
           <Tab label={t('tabs.timeline')}     icon={<DayIcon />}        active={view === 'day'}       onClick={() => setView('day')} />
           <Tab label={t('tabs.rest')}        icon={<RestIcon />}       active={view === 'rest'}      onClick={() => setView('rest')} />
-          <Tab label={t('tabs.planning')}     icon={<ReceptionIcon />}  active={view === 'planning'} onClick={() => setView('planning')} />
           <Tab label={t('tabs.myPlanning')} icon={<UserIcon />}       active={view === 'myplan'}    onClick={() => setView('myplan')} />
         </div>
       </div>
@@ -82,7 +80,6 @@ export default function EmployeeDashboard({ token }: { token: string }) {
         {view === 'week'      && <WeekCalendar    readOnly fetchToken={token} />}
         {view === 'day'       && <DayTimeline              fetchToken={token} />}
         {view === 'rest'      && <RestDaysCalendar         fetchToken={token} />}
-        {view === 'planning' && <ReceptionPlanning readOnly employeeToken={token} />}
         {view === 'myplan'    && <EmployeePlanning token={token} embedded />}
       </div>
     </div>
@@ -140,15 +137,6 @@ function UserIcon() {
     <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
         d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-    </svg>
-  );
-}
-
-function ReceptionIcon() {
-  return (
-    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
-        d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-2 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
     </svg>
   );
 }
