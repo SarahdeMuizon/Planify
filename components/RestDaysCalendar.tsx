@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
-import { format, getDaysInMonth, getDay, startOfMonth } from 'date-fns';
+import { format, getDaysInMonth, getDay, startOfMonth, addMonths, subMonths } from 'date-fns';
 import type { DaySchedule, Employee } from '@/types';
 import type { EmployeeMonthRow } from '@/lib/schedule';
 import { useLanguage } from '@/lib/i18n/LanguageContext';
@@ -61,6 +61,8 @@ export default function RestDaysCalendar({ fetchToken }: { fetchToken?: string }
   const [month, setMonth] = useState(now.getMonth() + 1); // 1-based
   const [rows, setRows] = useState<EmployeeMonthRow[]>([]);
   const [loading, setLoading] = useState(true);
+  const [showPicker, setShowPicker] = useState(false);
+  const [pickerMonth, setPickerMonth] = useState<Date>(() => startOfMonth(now));
 
   const fetchMonth = useCallback(async (y: number, m: number) => {
     setLoading(true);
@@ -83,6 +85,11 @@ export default function RestDaysCalendar({ fetchToken }: { fetchToken?: string }
   function goToday() {
     setYear(now.getFullYear());
     setMonth(now.getMonth() + 1);
+  }
+  function goToDate(date: Date) {
+    setYear(date.getFullYear());
+    setMonth(date.getMonth() + 1);
+    setShowPicker(false);
   }
 
   const visible = rows;
@@ -184,9 +191,80 @@ export default function RestDaysCalendar({ fetchToken }: { fetchToken?: string }
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
             </svg>
           </button>
-          <span className="text-sm font-semibold text-slate-700 ml-1">
-            {MONTHS_FR[month - 1]} {year}
-          </span>
+          {/* Month/year label — click to open mini calendar */}
+          <div className="relative ml-1">
+            <button
+              onClick={() => { setPickerMonth(new Date(year, month - 1)); setShowPicker(p => !p); }}
+              className="btn-secondary px-3 py-2 text-sm font-semibold flex items-center gap-1.5"
+            >
+              {MONTHS_FR[month - 1]} {year}
+              <svg className="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+              </svg>
+            </button>
+            {showPicker && (
+              <div
+                className="absolute top-full left-0 mt-1 z-50 bg-white border border-slate-200 rounded-xl shadow-lg p-3 w-64"
+                onMouseLeave={() => setShowPicker(false)}
+              >
+                {/* Month nav */}
+                <div className="flex items-center justify-between mb-2">
+                  <button onClick={() => setPickerMonth(m => subMonths(m, 1))} className="p-1 hover:bg-slate-100 rounded transition-colors">
+                    <svg className="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+                    </svg>
+                  </button>
+                  <span className="text-sm font-semibold text-slate-700 capitalize">
+                    {MONTHS_FR[pickerMonth.getMonth()]} {pickerMonth.getFullYear()}
+                  </span>
+                  <button onClick={() => setPickerMonth(m => addMonths(m, 1))} className="p-1 hover:bg-slate-100 rounded transition-colors">
+                    <svg className="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                    </svg>
+                  </button>
+                </div>
+                {/* Day headers */}
+                <div className="grid grid-cols-7 mb-1">
+                  {DAY_LETTERS.map((d, i) => (
+                    <div key={i} className="text-center text-[10px] font-medium text-slate-400 py-0.5">{d}</div>
+                  ))}
+                </div>
+                {/* Day grid */}
+                <div className="grid grid-cols-7 gap-px">
+                  {(() => {
+                    const firstDow = toMon0(getDay(pickerMonth));
+                    const total = getDaysInMonth(pickerMonth);
+                    const cells: React.ReactNode[] = [];
+                    for (let i = 0; i < firstDow; i++) cells.push(<div key={`e${i}`} />);
+                    for (let d = 1; d <= total; d++) {
+                      const cellDate = new Date(pickerMonth.getFullYear(), pickerMonth.getMonth(), d);
+                      const isSelMonth = pickerMonth.getFullYear() === year && pickerMonth.getMonth() === month - 1;
+                      const isT = cellDate.getFullYear() === now.getFullYear()
+                        && cellDate.getMonth() === now.getMonth()
+                        && cellDate.getDate() === now.getDate();
+                      cells.push(
+                        <button
+                          key={d}
+                          onClick={() => goToDate(cellDate)}
+                          className={clsx(
+                            'text-xs rounded py-1 w-full transition-colors',
+                            isSelMonth
+                              ? 'bg-celadon-500 text-white font-semibold'
+                              : isT
+                              ? 'bg-taupe text-white font-semibold'
+                              : 'hover:bg-slate-100 text-slate-700'
+                          )}
+                        >
+                          {d}
+                        </button>
+                      );
+                    }
+                    return cells;
+                  })()}
+                </div>
+              </div>
+            )}
+          </div>
         </div>
 
         <div className="flex items-center gap-3">

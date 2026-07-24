@@ -302,7 +302,7 @@ export default function DayTimeline({ fetchToken }: { fetchToken?: string }) {
           <div className="relative ml-1">
             <button
               onClick={() => { setPickerMonth(startOfMonth(selectedDate)); setShowPicker(p => !p); }}
-              className="text-sm font-medium text-slate-700 hover:text-celadon-600 transition-colors capitalize flex items-center gap-1"
+              className="btn-secondary px-3 py-2 text-sm font-medium capitalize flex items-center gap-1.5"
             >
               {format(selectedDate, 'EEEE d MMMM yyyy', { locale: dateLocale })}
               <svg className="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
