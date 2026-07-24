@@ -86,3 +86,34 @@ export async function verifyManagerCredentials(email: string, password: string):
 export async function hashPassword(password: string): Promise<string> {
   return bcrypt.hash(password, 10);
 }
+
+// ── Super-admin plateforme (Valérie) ────────────────────────────────────
+// Rôle distinct des managers d'hôtel : sert uniquement à approuver ou
+// rejeter les nouvelles inscriptions d'hôtel depuis /platform-admin.
+const PLATFORM_ADMIN_COOKIE = 'platform_admin_token';
+
+export async function createPlatformAdminToken(): Promise<string> {
+  return await new SignJWT({ role: 'platform_admin' })
+    .setProtectedHeader({ alg: 'HS256' })
+    .setIssuedAt()
+    .setExpirationTime('30d')
+    .sign(getSecret());
+}
+
+export async function getPlatformAdminSession(): Promise<boolean> {
+  const cookieStore = await cookies();
+  const token = cookieStore.get(PLATFORM_ADMIN_COOKIE)?.value;
+  if (!token) return false;
+  try {
+    const { payload } = await jwtVerify(token, getSecret());
+    return payload.role === 'platform_admin';
+  } catch {
+    return false;
+  }
+}
+
+export function checkPlatformAdminPassword(password: string): boolean {
+  return !!process.env.PLATFORM_ADMIN_PASSWORD && password === process.env.PLATFORM_ADMIN_PASSWORD;
+}
+
+export { PLATFORM_ADMIN_COOKIE };

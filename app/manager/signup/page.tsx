@@ -1,14 +1,12 @@
 'use client';
 
 import { useState, FormEvent } from 'react';
-import { useRouter } from 'next/navigation';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useLanguage } from '@/lib/i18n/LanguageContext';
 import LanguageSwitcher from '@/components/LanguageSwitcher';
 
 export default function SignupPage() {
-  const router = useRouter();
   const { t } = useLanguage();
   const [hotelName, setHotelName] = useState('');
   const [name, setName] = useState('');
@@ -17,6 +15,7 @@ export default function SignupPage() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [pending, setPending] = useState(false);
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -39,12 +38,36 @@ export default function SignupPage() {
     });
 
     if (res.ok) {
-      router.push('/manager/dashboard');
+      setPending(true);
     } else {
       const data = await res.json().catch(() => ({}));
       setError(data.error || t('signup.error'));
-      setLoading(false);
     }
+    setLoading(false);
+  }
+
+  if (pending) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-[#0a1230] via-celadon-800 to-celadon-900 p-4 relative">
+        <div className="absolute top-4 right-4">
+          <LanguageSwitcher />
+        </div>
+        <div className="w-full max-w-sm">
+          <div className="text-center mb-8">
+            <div className="inline-flex items-center justify-center w-24 h-24 mb-4">
+              <Image src="/logo-planify.svg" alt="Planify" width={96} height={96} className="object-contain drop-shadow-lg" />
+            </div>
+          </div>
+          <div className="card p-6 shadow-xl text-center">
+            <h1 className="text-xl font-bold text-slate-900 mb-2">{t('signup.pendingTitle')}</h1>
+            <p className="text-sm text-slate-600 mb-6">{t('signup.pendingMessage')}</p>
+            <Link href="/manager" className="btn-primary w-full inline-block">
+              {t('signup.backToLogin')}
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
   }
 
   return (

@@ -24,6 +24,15 @@ export async function getDb(): Promise<Client> {
   return db;
 }
 
+export type HotelStatus = 'pending' | 'approved' | 'rejected';
+
+export async function getHotelStatus(hotelId: number): Promise<HotelStatus | null> {
+  const db = await getDb();
+  const res = await db.execute({ sql: 'SELECT status FROM hotels WHERE id = ?', args: [hotelId] });
+  if (res.rows.length === 0) return null;
+  return res.rows[0].status as HotelStatus;
+}
+
 // Vérifie qu'un employé appartient bien à l'hôtel du manager connecté,
 // pour éviter tout accès croisé entre hôtels via un employeeId deviné.
 export async function employeeBelongsToHotel(employeeId: number, hotelId: number): Promise<boolean> {
@@ -40,6 +49,7 @@ async function initSchema(db: Client) {
     CREATE TABLE IF NOT EXISTS hotels (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       name TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'pending',
       created_at TEXT DEFAULT (datetime('now'))
     );
 
@@ -169,6 +179,10 @@ async function initSchema(db: Client) {
     "ALTER TABLE notifications ADD COLUMN hotel_id INTEGER REFERENCES hotels(id)",
     "ALTER TABLE reception_planning ADD COLUMN hotel_id INTEGER REFERENCES hotels(id)",
     "ALTER TABLE reception_closed ADD COLUMN hotel_id INTEGER REFERENCES hotels(id)",
+    // Validation des nouveaux hôtels par la super-admin (Valérie) : les hôtels déjà
+    // présents avant cette migration sont considérés approuvés (défaut 'approved' sur
+    // l'ALTER), seules les nouvelles inscriptions via /manager/signup partent en 'pending'.
+    "ALTER TABLE hotels ADD COLUMN status TEXT NOT NULL DEFAULT 'approved'",
   ];
   for (const sql of migrations) {
     try { await db.execute(sql); } catch { /* déjà présent */ }

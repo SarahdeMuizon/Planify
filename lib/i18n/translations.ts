@@ -83,6 +83,9 @@ export const translations: Record<Language, Dict> = {
     'signup.error': 'Impossible de créer le compte',
     'signup.create': 'Créer mon compte',
     'signup.haveAccount': 'Déjà un compte ?',
+    'signup.pendingTitle': 'Demande envoyée',
+    'signup.pendingMessage': "Votre demande de création de compte a bien été reçue. Elle sera validée manuellement, vous recevrez un accès dès son approbation.",
+    'signup.backToLogin': 'Retour à la connexion',
 
     // Team
     'team.title': 'Équipe',
@@ -370,6 +373,9 @@ export const translations: Record<Language, Dict> = {
     'signup.error': 'Unable to create account',
     'signup.create': 'Create my account',
     'signup.haveAccount': 'Already have an account?',
+    'signup.pendingTitle': 'Request sent',
+    'signup.pendingMessage': "Your account request has been received. It will be reviewed manually, and you'll get access as soon as it's approved.",
+    'signup.backToLogin': 'Back to sign in',
 
     // Team
     'team.title': 'Team',
@@ -657,6 +663,9 @@ export const translations: Record<Language, Dict> = {
     'signup.error': 'No se pudo crear la cuenta',
     'signup.create': 'Crear mi cuenta',
     'signup.haveAccount': '¿Ya tienes una cuenta?',
+    'signup.pendingTitle': 'Solicitud enviada',
+    'signup.pendingMessage': 'Tu solicitud de cuenta ha sido recibida. Será revisada manualmente y tendrás acceso en cuanto sea aprobada.',
+    'signup.backToLogin': 'Volver a iniciar sesión',
 
     // Team
     'team.title': 'Equipo',

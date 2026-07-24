@@ -26,9 +26,26 @@ export async function middleware(request: NextRequest) {
     }
   }
 
+  if (pathname.startsWith('/platform-admin/dashboard')) {
+    const token = request.cookies.get('platform_admin_token')?.value;
+
+    if (!token) {
+      return NextResponse.redirect(new URL('/platform-admin', request.url));
+    }
+
+    try {
+      const { payload } = await jwtVerify(token, getSecret());
+      if (payload.role !== 'platform_admin') throw new Error('wrong role');
+    } catch {
+      const response = NextResponse.redirect(new URL('/platform-admin', request.url));
+      response.cookies.delete('platform_admin_token');
+      return response;
+    }
+  }
+
   return NextResponse.next();
 }
 
 export const config = {
-  matcher: ['/manager/dashboard/:path*'],
+  matcher: ['/manager/dashboard/:path*', '/platform-admin/dashboard/:path*'],
 };

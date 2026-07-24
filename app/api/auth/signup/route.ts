@@ -1,9 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getDb } from '@/lib/db';
-import { createManagerToken, hashPassword } from '@/lib/auth';
+import { hashPassword } from '@/lib/auth';
 
 // POST /api/auth/signup  { hotelName, name, email, password }
-// Auto-inscription publique : crée un nouvel hôtel + son premier compte manager (owner).
+// Auto-inscription publique : crée un nouvel hôtel + son premier compte manager (owner),
+// mais l'hôtel part avec le statut 'pending'. Aucune session n'est ouverte tant que la
+// super-admin (Valérie) n'a pas approuvé la demande depuis /platform-admin.
 export async function POST(req: NextRequest) {
   const { hotelName, name, email, password } = await req.json();
 
@@ -26,27 +28,18 @@ export async function POST(req: NextRequest) {
   }
 
   const hotelRes = await db.execute({
-    sql: 'INSERT INTO hotels (name) VALUES (?) RETURNING id',
+    sql: "INSERT INTO hotels (name, status) VALUES (?, 'pending') RETURNING id",
     args: [String(hotelName).trim()],
   });
   const hotelId = Number(hotelRes.rows[0].id);
 
   const passwordHash = await hashPassword(password);
-  const managerRes = await db.execute({
+  await db.execute({
     sql: `INSERT INTO managers (hotel_id, name, email, password_hash, role)
-          VALUES (?, ?, ?, ?, 'owner') RETURNING id`,
+          VALUES (?, ?, ?, ?, 'owner')`,
     args: [hotelId, String(name).trim(), normalizedEmail, passwordHash],
   });
-  const managerId = Number(managerRes.rows[0].id);
 
-  const token = await createManagerToken({ managerId, hotelId, role: 'owner' });
-  const res = NextResponse.json({ ok: true }, { status: 201 });
-  res.cookies.set('manager_token', token, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
-    sameSite: 'lax',
-    maxAge: 60 * 60 * 24 * 7,
-    path: '/',
-  });
-  return res;
+  // Pas de cookie de session : la demande doit être approuvée avant tout accès.
+  return NextResponse.json({ ok: true, pending: true }, { status: 201 });
 }

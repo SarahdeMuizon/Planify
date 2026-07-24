@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { verifyManagerCredentials, createManagerToken } from '@/lib/auth';
+import { getHotelStatus } from '@/lib/db';
 
 export async function POST(req: NextRequest) {
   const { email, password } = await req.json();
@@ -10,6 +11,20 @@ export async function POST(req: NextRequest) {
   const manager = await verifyManagerCredentials(email, password);
   if (!manager) {
     return NextResponse.json({ error: 'Identifiants incorrects' }, { status: 401 });
+  }
+
+  const status = await getHotelStatus(manager.hotel_id);
+  if (status === 'pending') {
+    return NextResponse.json(
+      { error: 'Votre demande est en attente de validation. Vous recevrez un email dès que votre accès sera approuvé.' },
+      { status: 403 }
+    );
+  }
+  if (status === 'rejected') {
+    return NextResponse.json(
+      { error: "Cette demande d'accès n'a pas été approuvée. Contactez-nous pour plus d'informations." },
+      { status: 403 }
+    );
   }
 
   const token = await createManagerToken({
