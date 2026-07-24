@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getDb } from '@/lib/db';
 import { hashPassword } from '@/lib/auth';
+import { sendNewHotelSignupNotification } from '@/lib/email';
 
 // POST /api/auth/signup  { hotelName, name, email, password }
 // Auto-inscription publique : crée un nouvel hôtel + son premier compte manager (owner),
@@ -39,6 +40,13 @@ export async function POST(req: NextRequest) {
           VALUES (?, ?, ?, ?, 'owner')`,
     args: [hotelId, String(name).trim(), normalizedEmail, passwordHash],
   });
+
+  // Notifie la super-admin par email (best-effort, ne bloque jamais la réponse).
+  sendNewHotelSignupNotification({
+    hotelName: String(hotelName).trim(),
+    managerName: String(name).trim(),
+    managerEmail: normalizedEmail,
+  }).catch((err) => console.error('[signup] notification email échouée:', err));
 
   // Pas de cookie de session : la demande doit être approuvée avant tout accès.
   return NextResponse.json({ ok: true, pending: true }, { status: 201 });
